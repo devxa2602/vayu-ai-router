@@ -1,0 +1,39 @@
+# ─────────────────────────────────────────────────────────────
+# Aegis Router Configuration
+# ─────────────────────────────────────────────────────────────
+# Environment variables can be referenced as ${VAR_NAME}.
+# Copy this file to aegis_config.yaml and edit to taste.
+
+router:
+  repo_id: "AkshaXA/aegis-router-v1"
+  confidence_threshold: 0.85
+  injection_threshold: 0.50
+
+telemetry:
+  db_path: "aegis_telemetry.db"
+  frontier_baseline_model: "gpt-4o"
+
+tiers:
+  0:  # TIER_1_SLM — cheap / fast
+    model: "gpt-4o-mini"
+    base_url: "https://api.openai.com/v1/chat/completions"
+    api_key_env: "OPENAI_API_KEY"
+  1:  # TIER_2_MID — balanced
+    model: "gpt-4.1-mini"
+    base_url: "https://api.openai.com/v1/chat/completions"
+    api_key_env: "OPENAI_API_KEY"
+  2:  # TIER_3_FRONTIER — reasoning
+    model: "gpt-4o"
+    base_url: "https://api.openai.com/v1/chat/completions"
+    api_key_env: "OPENAI_API_KEY"
+
+pricing:
+  sync_url: "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
+  cache_path: "~/.cache/aegis_router/model_prices.json"
+  offline_mode: false
+  overrides:
+    # Example: local vLLM / Ollama models at $0 cost
+    # my-local-llama:
+    #   input_cost_per_1m: 0.0
+    #   output_cost_per_1m: 0.0
+    #   cache_read_cost_per_1m: 0.0

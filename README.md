@@ -53,14 +53,104 @@ Evaluated on an **NVIDIA T4 GPU** (ONNX Runtime FP16, `batch_size=1`):
 
 ---
 
-## Quickstart
+## Python Package & Gateway Quickstart
+
+### 1. Install
+
+```bash
+pip install aegis-ai-router
+
+# Or install directly from GitHub / development
+pip install git+https://github.com/devxa2602/AegisRouter.git
+pip install -e .
+
+# Optional: GPU acceleration
+pip install "aegis-ai-router[gpu]"
+```
+
+### 2. Initialize Config
+
+```bash
+aegis-router init
+```
+
+This creates `aegis_config.yaml` in your current directory. Edit it to:
+
+- **Swap models per tier** — point tier 0/1/2 at any OpenAI-compatible endpoint (vLLM, Ollama, Gemini, Bedrock gateways):
+  ```yaml
+  tiers:
+    0:
+      model: "my-local-llama"
+      base_url: "http://localhost:8080/v1/chat/completions"
+      api_key_env: "LOCAL_API_KEY"
+  ```
+- **Set custom pricing / zero-cost local models:**
+  ```yaml
+  pricing:
+    overrides:
+      my-local-llama:
+        input_cost_per_1m: 0.0
+        output_cost_per_1m: 0.0
+  ```
+- **Air-gapped VPC?** Set `pricing.offline_mode: true` — Aegis falls back to its local cache:
+  ```yaml
+  pricing:
+    offline_mode: true
+    cache_path: "~/.cache/aegis_router/model_prices.json"
+  ```
+
+### 3. Start the Gateway
+
+```bash
+aegis-router serve --config aegis_config.yaml --host 0.0.0.0 --port 8000
+```
+
+Then swap one line in your OpenAI SDK client:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://localhost:8000/v1",   # ← point here
+    api_key="your-api-key",
+)
+
+resp = client.chat.completions.create(
+    model="ignored-by-aegis",  # Aegis routes to the right tier automatically
+    messages=[{"role": "user", "content": "What is the capital of France?"}],
+)
+print(resp.choices[0].message.content)
+```
+
+### 4. ROI Reporting
+
+**CLI:**
+```bash
+aegis-router report --days 7 --db aegis_telemetry.db
+```
+
+**API:**
+```bash
+curl http://localhost:8000/v1/roi?days=7
+```
+
+Both return: total requests, blocked injections, fail-safe escalations, p50/p95/p99 Aegis latency, actual spend vs. all-frontier counterfactual, net savings ($ and %), breakdown by tier & tool, and count of UNPRICED requests.
+
+---
+
+## Quickstart (Direct ONNX Inference)
 
 ### 1. Download Weights
 Weights are hosted on Hugging Face: [AkshaXA/aegis-router-v1](https://huggingface.co/AkshaXA/aegis-router-v1)
 
 ```bash
 pip install onnxruntime-gpu transformers huggingface_hub
-2. Run InferencePythonfrom huggingface_hub import hf_hub_download
+```
+
+### 2. Run Inference
+
+```python
+from huggingface_hub import hf_hub_download
 import onnxruntime as ort
 from transformers import AutoTokenizer
 import numpy as np
@@ -75,7 +165,14 @@ outputs = session.run(None, {
     "attention_mask": inputs["attention_mask"].astype(np.int64),
 })
 ```
-### Roadmap & EnterpriseOpen-Source (Apache 2.0): 
+
+---
+
+### Roadmap & Enterprise
+
+Open-Source (Apache 2.0):
 * **Aegis Router v1 weights (149M), ONNX FP16 graph, basic FastAPI proxy, and WebGPU demo**.
 * **Coming in v2 (Aegis 300M)**: Custom 3:1 Mamba + FlashAttention-2 hybrid backbone for linear $O(N)$ routing and indirect prompt-injection defense across 64K–128K multi-turn agent trajectories.
-* **Enterprise Control Plane**: Custom LoRA heads for proprietary tool schemas, RBAC, and SOC2 audit logging. Interested in a free in-VPC design partnership? Reach out at akshayrawate@gmail.com. LicenseApache 2.0 — see LICENSE for details.
+* **Enterprise Control Plane**: Custom LoRA heads for proprietary tool schemas, RBAC, and SOC2 audit logging. Interested in a free in-VPC design partnership? Reach out at akshayrawate@gmail.com.
+
+License: Apache 2.0 — see [LICENSE](LICENSE) for details.

@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aegis-ai-router"
+version = "1.0.0"
+description = "Sub-6ms, zero-egress LLM routing, prompt-injection defense, and tool dispatch gateway."
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Akshay Rawate", email = "akshayrawate@gmail.com"},
+]
+keywords = ["llm", "router", "gateway", "prompt-injection", "fastapi", "onnx"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "fastapi>=0.100.0",
+    "uvicorn[standard]>=0.20.0",
+    "httpx>=0.24.0",
+    "pyyaml>=6.0",
+    "numpy>=1.24.0",
+    "onnxruntime>=1.15.0",
+    "transformers>=4.30.0",
+    "huggingface-hub>=0.16.0",
+    "rich>=13.0.0",
+]
+
+[project.optional-dependencies]
+gpu = ["onnxruntime-gpu>=1.15.0"]
+dev = ["pytest>=7.0", "pytest-asyncio>=0.21.0"]
+
+[project.scripts]
+aegis-router = "aegis_router.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/devxa2602/AegisRouter"
+Repository = "https://github.com/devxa2602/AegisRouter"
+"Bug Tracker" = "https://github.com/devxa2602/AegisRouter/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["aegis_router"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

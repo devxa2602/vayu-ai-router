@@ -1,0 +1,40 @@
+# Python build & PyPI packaging artifacts
+dist/
+build/
+*.egg-info/
+.eggs/
+*.whl
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+
+# Local secrets & runtime configs (keep aegis_config.example.yaml tracked!)
+.env
+.env.*
+aegis_config.yaml
+
+# Local SQLite telemetry databases (WAL files included)
+*.db
+*.db-shm
+*.db-wal
+aegis_telemetry.db*
+
+# Large model weights (hosted on Hugging Face, not GitHub)
+*.onnx
+*.onnx.data
+*.pt
+*.pth
+*.safetensors
+*.bin
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
