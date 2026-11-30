@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
-from aegis_router.config import AegisConfig, PricingOverride
+from vayu_router.config import PricingOverride, VayuConfig
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +25,7 @@ class CostResult:
 class CostEngine:
     """Hierarchical cost lookup: config overrides → LiteLLM cache → UNPRICED."""
 
-    def __init__(self, config: AegisConfig) -> None:
+    def __init__(self, config: VayuConfig) -> None:
         self._overrides: Dict[str, PricingOverride] = config.pricing.overrides
         self._litellm_map: Dict[str, Dict[str, Any]] = {}
         self._config = config

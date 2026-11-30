@@ -1,12 +1,12 @@
-# Aegis Router v1
+# Vayu AI Router v1
 
 **Sub-6ms, zero-egress LLM routing, prompt-injection defense, and tool dispatch in a single forward pass.**
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Hugging Face](https://img.shields.io/badge/HuggingFace-Weights-yellow.svg)](https://huggingface.co/AkshaXA/aegis-router-v1)
-[![Live Demo](https://img.shields.io/badge/Demo-WebGPU_Zero_Egress-green.svg)]([https://devxa2602.github.io/AegisRouter/aegisRouter.html])
+[![Hugging Face](https://img.shields.io/badge/HuggingFace-Weights-yellow.svg)](https://huggingface.co/AkshaXA/vayu-ai-router-v1)
+[![Live Demo](https://img.shields.io/badge/Demo-WebGPU_Zero_Egress-green.svg)](https://devxa2602.github.io/vayu-ai-router/)
 
-![Aegis Router T4 Benchmark GIF](assets/t4_demo.gif)
+![Vayu AI Router T4 Benchmark GIF](assets/t4_demo.gif)
 *NVIDIA T4 GPU (ONNX Runtime FP16, BS=1): 5.91 ms p50 | 157.3 req/sec*
 
 ---
@@ -15,20 +15,20 @@
 
 Run the full ONNX FP16 model **100% inside your browser** via WebGPU/WASM—no signup, no backend, zero API calls:
 
-👉 **[Launch Zero-Egress Browser Demo](https://devxa2602.github.io/AegisRouter/aegisRouter.html)**
+👉 **[Launch Zero-Egress Browser Demo](https://devxa2602.github.io/vayu-ai-router/)**
 
 *Open Chrome DevTools → Network tab after loading the ~300 MB weights to verify zero network requests leave your machine. Browser WebGPU runs at ~100 ms; T4 server latency is **5.91 ms p50**.*
 
 ---
 
-## Why Aegis Router?
+## Why Vayu AI Router?
 
 Production LLM gateways usually force a bad trade-off:
 * **Rule-based proxies (LiteLLM/Kong):** Fast, but lack semantic understanding for model tiering or adversarial prompt detection.
 * **Hosted routers:** Add 100–500 ms of network latency and send raw user prompts (and PII) to a third-party API.
 * **LLM-as-a-Router (Haiku/GPT-4o-mini):** Burns tokens and adds 400–800 ms before your actual LLM call even starts.
 
-**Aegis Router** runs inside your own VPC using a single 149M-parameter `ModernBERT-base` encoder pass (zero tokens generated) with three multi-task heads:
+**Vayu AI Router** runs inside your own VPC using a single 149M-parameter `ModernBERT-base` encoder pass (zero tokens generated) with three multi-task heads:
 1. **Calibrated Model Tiering (`SLM` / `Mid` / `Frontier`):** Confidence threshold set at `0.85`—anything below automatically escalates to Frontier so routing errors fail safe.
 2. **Prompt-Injection Guardrail:** Hard-blocks adversarial inputs before downstream LLM spend.
 3. **5-Class Tool Dispatch:** Routes directly to `DIRECT_CHAT`, `CODE_OPS`, `RAG_RETRIEVAL`, `STRUCTURED_SQL`, or `EXTERNAL_API`.
@@ -39,7 +39,7 @@ Production LLM gateways usually force a bad trade-off:
 
 Evaluated on an **NVIDIA T4 GPU** (ONNX Runtime FP16, `batch_size=1`):
 
-| Benchmark | Aegis Router v1 |
+| Benchmark | Vayu AI Router v1 |
 | :--- | :--- |
 | **p50 Latency** | **5.91 ms** |
 | **p95 / p99 Latency** | 8.44 ms / 9.08 ms |
@@ -48,7 +48,7 @@ Evaluated on an **NVIDIA T4 GPU** (ONNX Runtime FP16, `batch_size=1`):
 | **5-Class Tool Dispatch** | **98.75% Acc** (0.9878 Macro-F1) |
 | **Expected Calibration Error (ECE)** | **0.0572** |
 
-![Aegis Router T4 Throughput Benchmark](assets/t4_benchmark.gif)
+![Vayu AI Router T4 Throughput Benchmark](assets/t4_benchmark.gif)
 *Reproducible Kaggle T4 run (`N=500`, `BS=1`) — see [`notebooks/aegis_t4_benchmark.ipynb`](notebooks/aegis_t4_benchmark.ipynb)*
 
 ---
@@ -58,23 +58,23 @@ Evaluated on an **NVIDIA T4 GPU** (ONNX Runtime FP16, `batch_size=1`):
 ### 1. Install
 
 ```bash
-pip install aegis-ai-router
+pip install vayu-ai-router
 
 # Or install directly from GitHub / development
-pip install git+https://github.com/devxa2602/AegisRouter.git
+pip install git+https://github.com/devxa2602/vayu-ai-router.git
 pip install -e .
 
 # Optional: GPU acceleration
-pip install "aegis-ai-router[gpu]"
+pip install "vayu-ai-router[gpu]"
 ```
 
 ### 2. Initialize Config
 
 ```bash
-aegis-router init
+vayu-router init
 ```
 
-This creates `aegis_config.yaml` in your current directory. Edit it to:
+This creates `vayu_config.yaml` in your current directory. Edit it to:
 
 - **Swap models per tier** — point tier 0/1/2 at any OpenAI-compatible endpoint (vLLM, Ollama, Gemini, Bedrock gateways):
   ```yaml
@@ -92,17 +92,17 @@ This creates `aegis_config.yaml` in your current directory. Edit it to:
         input_cost_per_1m: 0.0
         output_cost_per_1m: 0.0
   ```
-- **Air-gapped VPC?** Set `pricing.offline_mode: true` — Aegis falls back to its local cache:
+- **Air-gapped VPC?** Set `pricing.offline_mode: true` — Vayu falls back to its local cache:
   ```yaml
   pricing:
     offline_mode: true
-    cache_path: "~/.cache/aegis_router/model_prices.json"
+    cache_path: "~/.cache/vayu_router/model_prices.json"
   ```
 
 ### 3. Start the Gateway
 
 ```bash
-aegis-router serve --config aegis_config.yaml --host 0.0.0.0 --port 8000
+vayu-router serve --config vayu_config.yaml --host 0.0.0.0 --port 8000
 ```
 
 Then swap one line in your OpenAI SDK client:
@@ -116,7 +116,7 @@ client = OpenAI(
 )
 
 resp = client.chat.completions.create(
-    model="ignored-by-aegis",  # Aegis routes to the right tier automatically
+    model="ignored-by-vayu",  # Vayu routes to the right tier automatically
     messages=[{"role": "user", "content": "What is the capital of France?"}],
 )
 print(resp.choices[0].message.content)
@@ -126,7 +126,7 @@ print(resp.choices[0].message.content)
 
 **CLI:**
 ```bash
-aegis-router report --days 7 --db aegis_telemetry.db
+vayu-router report --days 7 --db vayu_telemetry.db
 ```
 
 **API:**
@@ -134,14 +134,14 @@ aegis-router report --days 7 --db aegis_telemetry.db
 curl http://localhost:8000/v1/roi?days=7
 ```
 
-Both return: total requests, blocked injections, fail-safe escalations, p50/p95/p99 Aegis latency, actual spend vs. all-frontier counterfactual, net savings ($ and %), breakdown by tier & tool, and count of UNPRICED requests.
+Both return: total requests, blocked injections, fail-safe escalations, p50/p95/p99 Vayu latency, actual spend vs. all-frontier counterfactual, net savings ($ and %), breakdown by tier & tool, and count of UNPRICED requests.
 
 ---
 
 ## Quickstart (Direct ONNX Inference)
 
 ### 1. Download Weights
-Weights are hosted on Hugging Face: [AkshaXA/aegis-router-v1](https://huggingface.co/AkshaXA/aegis-router-v1)
+Weights are hosted on Hugging Face: [AkshaXA/vayu-ai-router-v1](https://huggingface.co/AkshaXA/vayu-ai-router-v1)
 
 ```bash
 pip install onnxruntime-gpu transformers huggingface_hub
@@ -155,8 +155,8 @@ import onnxruntime as ort
 from transformers import AutoTokenizer
 import numpy as np
 
-model_path = hf_hub_download("AkshaXA/aegis-router-v1", "aegis_router_v1_fp16.onnx")
-tokenizer = AutoTokenizer.from_pretrained("AkshaXA/aegis-router-v1")
+model_path = hf_hub_download("AkshaXA/vayu-ai-router-v1", "aegis_router_v1_fp16.onnx")
+tokenizer = AutoTokenizer.from_pretrained("AkshaXA/vayu-ai-router-v1")
 session = ort.InferenceSession(model_path, providers=["CUDAExecutionProvider", "CPUExecutionProvider"])
 
 inputs = tokenizer("Write a SQL query to find monthly active users.", return_tensors="np", truncation=True)
@@ -171,8 +171,8 @@ outputs = session.run(None, {
 ### Roadmap & Enterprise
 
 Open-Source (Apache 2.0):
-* **Aegis Router v1 weights (149M), ONNX FP16 graph, basic FastAPI proxy, and WebGPU demo**.
-* **Coming in v2 (Aegis 300M)**: Custom 3:1 Mamba + FlashAttention-2 hybrid backbone for linear $O(N)$ routing and indirect prompt-injection defense across 64K–128K multi-turn agent trajectories.
+* **Vayu AI Router v1 weights (149M), ONNX FP16 graph, basic FastAPI proxy, and WebGPU demo**.
+* **Coming in v2 (Vayu 300M)**: Custom 3:1 Mamba + FlashAttention-2 hybrid backbone for linear $O(N)$ routing and indirect prompt-injection defense across 64K–128K multi-turn agent trajectories.
 * **Enterprise Control Plane**: Custom LoRA heads for proprietary tool schemas, RBAC, and SOC2 audit logging. Interested in a free in-VPC design partnership? Reach out at akshayrawate@gmail.com.
 
 License: Apache 2.0 — see [LICENSE](LICENSE) for details.

@@ -11,16 +11,16 @@ from typing import Any, Dict, Optional
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 
-from aegis_router.config import AegisConfig, load_config
-from aegis_router.pricing import CostEngine
-from aegis_router.router import AegisRouterModel
-from aegis_router.telemetry import TelemetryLogger, generate_roi_report
+from vayu_router.config import VayuConfig, load_config
+from vayu_router.pricing import CostEngine
+from vayu_router.router import VayuRouterModel
+from vayu_router.telemetry import TelemetryLogger, generate_roi_report
 
 logger = logging.getLogger(__name__)
 
 # ── Globals (populated by create_app) ────────────────────────────────────────
-_config: Optional[AegisConfig] = None
-_model: Optional[AegisRouterModel] = None
+_config: Optional[VayuConfig] = None
+_model: Optional[VayuRouterModel] = None
 _cost_engine: Optional[CostEngine] = None
 _telemetry: Optional[TelemetryLogger] = None
 
@@ -30,11 +30,11 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
     global _config, _model, _cost_engine, _telemetry
 
     _config = load_config(config_path)
-    _model = AegisRouterModel(_config)
+    _model = VayuRouterModel(_config)
     _cost_engine = CostEngine(_config)
     _telemetry = TelemetryLogger(_config.telemetry.db_path)
 
-    app = FastAPI(title="Aegis Router Gateway", version="1.0.0")
+    app = FastAPI(title="Vayu AI Router Gateway", version="1.0.0")
 
     @app.on_event("startup")
     async def _startup() -> None:
@@ -84,7 +84,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
                 tool_intent=result.tool_intent,
                 blocked=True,
                 injection_prob=result.injection_prob,
-                aegis_latency_ms=result.latency_ms,
+                vayu_latency_ms=result.latency_ms,
                 prompt_tokens=est_prompt_tokens,
                 actual_cost_usd=0.0,
                 counterfactual_cost_usd=cf_cost,
@@ -94,15 +94,22 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
                 status_code=400,
                 content={
                     "error": {
-                        "message": "Prompt injection detected and blocked by Aegis Router.",
+                        "message": "Prompt injection detected and blocked by Vayu AI Router.",
                         "type": "prompt_injection_blocked",
                         "injection_probability": round(result.injection_prob, 4),
                     },
-                    "aegis": {
+                    "vayu": {
                         "tier": result.tier_label,
                         "tool_intent": result.tool_intent,
                         "latency_ms": round(result.latency_ms, 2),
                     },
+                },
+                headers={
+                    "X-Vayu-Routed-Model": "BLOCKED",
+                    "X-Vayu-Tier-Confidence": f"{result.tier_confidence:.4f}",
+                    "X-Vayu-Tool-Intent": result.tool_intent,
+                    "X-Vayu-Latency-Ms": f"{result.latency_ms:.2f}",
+                    "X-Vayu-Savings-Usd": f"{cf_cost:.6f}",
                 },
             )
 
@@ -157,7 +164,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
             tool_intent=result.tool_intent,
             blocked=False,
             injection_prob=result.injection_prob,
-            aegis_latency_ms=result.latency_ms,
+            vayu_latency_ms=result.latency_ms,
             prompt_tokens=prompt_tokens,
             cached_tokens=cached_tokens,
             completion_tokens=completion_tokens,
@@ -166,8 +173,9 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
             cost_status=cost_result.cost_status,
         )
 
-        # ── Augment response with Aegis metadata ────────────────────────
-        upstream_data["aegis"] = {
+        # ── Augment response with Vayu metadata ─────────────────────────
+        savings_usd = cf_cost - cost_result.actual_cost_usd
+        upstream_data["vayu"] = {
             "tier": result.tier_label,
             "tier_confidence": round(result.tier_confidence, 4),
             "escalated": result.escalated,
@@ -178,7 +186,17 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
             "cost_status": cost_result.cost_status,
         }
 
-        return JSONResponse(content=upstream_data, status_code=upstream_resp.status_code)
+        return JSONResponse(
+            content=upstream_data,
+            status_code=upstream_resp.status_code,
+            headers={
+                "X-Vayu-Routed-Model": tier_cfg.model,
+                "X-Vayu-Tier-Confidence": f"{result.tier_confidence:.4f}",
+                "X-Vayu-Tool-Intent": result.tool_intent,
+                "X-Vayu-Latency-Ms": f"{result.latency_ms:.2f}",
+                "X-Vayu-Savings-Usd": f"{savings_usd:.6f}",
+            },
+        )
 
     @app.get("/v1/roi")
     async def roi(days: int = Query(default=7, ge=1)) -> Dict[str, Any]:

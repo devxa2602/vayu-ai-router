@@ -11,17 +11,17 @@ from pathlib import Path
 
 import pytest
 
-from aegis_router.config import (
-    AegisConfig,
+from vayu_router.config import (
     PricingConfig,
     PricingOverride,
     RouterConfig,
     TelemetryConfig,
     TierConfig,
+    VayuConfig,
     load_config,
 )
-from aegis_router.pricing import CostEngine
-from aegis_router.telemetry import TelemetryLogger, generate_roi_report
+from vayu_router.pricing import CostEngine
+from vayu_router.telemetry import TelemetryLogger, generate_roi_report
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -31,7 +31,7 @@ def _make_config(
     overrides: dict | None = None,
     offline: bool = True,
     cache_path: str = "",
-) -> AegisConfig:
+) -> VayuConfig:
     pricing_overrides = {}
     if overrides:
         for model, vals in overrides.items():
@@ -40,7 +40,7 @@ def _make_config(
                 output_cost_per_1m=vals.get("output_cost_per_1m", 0.0),
                 cache_read_cost_per_1m=vals.get("cache_read_cost_per_1m"),
             )
-    return AegisConfig(
+    return VayuConfig(
         router=RouterConfig(),
         telemetry=TelemetryConfig(db_path=":memory:"),
         tiers={
@@ -214,7 +214,7 @@ class TestROIAggregation:
         tlogger.log(
             routed_model="gpt-4o-mini", tier=0, tier_confidence=0.92,
             escalated=False, tool_intent="DIRECT_CHAT", blocked=False,
-            injection_prob=0.01, aegis_latency_ms=5.0,
+            injection_prob=0.01, vayu_latency_ms=5.0,
             prompt_tokens=100, cached_tokens=0, completion_tokens=50,
             actual_cost_usd=0.0001, counterfactual_cost_usd=0.001,
             cost_status="PRICED",
@@ -222,7 +222,7 @@ class TestROIAggregation:
         tlogger.log(
             routed_model="gpt-4o", tier=2, tier_confidence=0.95,
             escalated=False, tool_intent="CODE_OPS", blocked=False,
-            injection_prob=0.02, aegis_latency_ms=6.0,
+            injection_prob=0.02, vayu_latency_ms=6.0,
             prompt_tokens=200, cached_tokens=50, completion_tokens=100,
             actual_cost_usd=0.005, counterfactual_cost_usd=0.005,
             cost_status="PRICED",
@@ -230,7 +230,7 @@ class TestROIAggregation:
         tlogger.log(
             routed_model="BLOCKED", tier=2, tier_confidence=0.90,
             escalated=False, tool_intent="DIRECT_CHAT", blocked=True,
-            injection_prob=0.95, aegis_latency_ms=4.0,
+            injection_prob=0.95, vayu_latency_ms=4.0,
             prompt_tokens=50, cached_tokens=0, completion_tokens=0,
             actual_cost_usd=0.0, counterfactual_cost_usd=0.002,
             cost_status="PRICED",
@@ -259,7 +259,7 @@ class TestROIAggregation:
         tlogger.log(
             routed_model="unknown-model", tier=0, tier_confidence=0.90,
             escalated=False, tool_intent="DIRECT_CHAT", blocked=False,
-            injection_prob=0.01, aegis_latency_ms=5.0,
+            injection_prob=0.01, vayu_latency_ms=5.0,
             prompt_tokens=100, completion_tokens=50,
             actual_cost_usd=0.0, counterfactual_cost_usd=0.001,
             cost_status="UNPRICED",
@@ -285,7 +285,7 @@ class TestROIAggregation:
         tlogger.log(
             routed_model="gpt-4o", tier=2, tier_confidence=0.70,
             escalated=True, tool_intent="DIRECT_CHAT", blocked=False,
-            injection_prob=0.01, aegis_latency_ms=5.0,
+            injection_prob=0.01, vayu_latency_ms=5.0,
             prompt_tokens=100, completion_tokens=50,
             actual_cost_usd=0.001, counterfactual_cost_usd=0.001,
             cost_status="PRICED",
@@ -335,5 +335,5 @@ pricing:
 
     def test_default_config(self):
         cfg = load_config(None)
-        assert cfg.router.repo_id == "AkshaXA/aegis-router-v1"
+        assert cfg.router.repo_id == "AkshaXA/vayu-ai-router-v1"
         assert len(cfg.tiers) == 3

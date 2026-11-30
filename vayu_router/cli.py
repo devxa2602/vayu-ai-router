@@ -1,19 +1,20 @@
-"""CLI entrypoint for Aegis Router: init, serve, report."""
+"""CLI entrypoint for Vayu AI Router: init, serve, report."""
 
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import sys
 from pathlib import Path
 
 
-_EXAMPLE_CONFIG = "aegis_config.example.yaml"
+_EXAMPLE_CONFIG = "vayu_config.example.yaml"
 
 
 def _cmd_init(args: argparse.Namespace) -> None:
-    """Generate a starter aegis_config.yaml in the current directory."""
-    dest = Path.cwd() / "aegis_config.yaml"
+    """Generate a starter vayu_config.yaml in the current directory."""
+    dest = Path.cwd() / "vayu_config.yaml"
     if dest.exists() and not args.force:
         print(f"\u26a0\ufe0f  {dest} already exists.  Use --force to overwrite.")
         sys.exit(1)
@@ -31,12 +32,12 @@ def _cmd_init(args: argparse.Namespace) -> None:
         dest.write_text(
             """\
 router:
-  repo_id: "AkshaXA/aegis-router-v1"
+  repo_id: "AkshaXA/vayu-ai-router-v1"
   confidence_threshold: 0.85
   injection_threshold: 0.50
 
 telemetry:
-  db_path: "aegis_telemetry.db"
+  db_path: "vayu_telemetry.db"
   frontier_baseline_model: "gpt-4o"
 
 tiers:
@@ -55,7 +56,7 @@ tiers:
 
 pricing:
   sync_url: "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
-  cache_path: "~/.cache/aegis_router/model_prices.json"
+  cache_path: "~/.cache/vayu_router/model_prices.json"
   offline_mode: false
   overrides: {}
 """,
@@ -65,10 +66,10 @@ pricing:
 
 
 def _cmd_serve(args: argparse.Namespace) -> None:
-    """Start the Aegis Router FastAPI gateway."""
+    """Start the Vayu AI Router FastAPI gateway."""
     import uvicorn
 
-    from aegis_router.proxy import create_app
+    from vayu_router.proxy import create_app
 
     app = create_app(config_path=args.config)
     uvicorn.run(app, host=args.host, port=args.port, log_level="info")
@@ -79,7 +80,7 @@ def _cmd_report(args: argparse.Namespace) -> None:
     from rich.console import Console
     from rich.table import Table
 
-    from aegis_router.telemetry import generate_roi_report
+    from vayu_router.telemetry import generate_roi_report
 
     report = generate_roi_report(args.db, days=args.days)
     console = Console()
@@ -88,7 +89,7 @@ def _cmd_report(args: argparse.Namespace) -> None:
         console.print(f"[yellow]No telemetry data found in {args.db} for the last {args.days} day(s).[/]")
         return
 
-    console.print(f"\n[bold cyan]Aegis Router ROI Report \u2014 Last {report.days} day(s)[/]\n")
+    console.print(f"\n[bold cyan]Vayu AI Router ROI Report \u2014 Last {report.days} day(s)[/]\n")
 
     summary = Table(title="Summary", show_header=False, border_style="cyan")
     summary.add_column("Metric", style="bold")
@@ -140,25 +141,29 @@ def _cmd_report(args: argparse.Namespace) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        prog="aegis-router",
-        description="Aegis Router \u2014 Sub-6ms LLM routing gateway with prompt-injection defense.",
+        prog="vayu-router",
+        description="Vayu AI Router \u2014 Sub-6ms LLM routing gateway with prompt-injection defense.",
     )
     sub = parser.add_subparsers(dest="command")
 
     # init
-    p_init = sub.add_parser("init", help="Generate a starter aegis_config.yaml")
+    p_init = sub.add_parser("init", help="Generate a starter vayu_config.yaml")
     p_init.add_argument("--force", action="store_true", help="Overwrite existing config")
 
     # serve
-    p_serve = sub.add_parser("serve", help="Start the Aegis Router gateway")
-    p_serve.add_argument("--config", default="aegis_config.yaml", help="Path to config YAML")
+    p_serve = sub.add_parser("serve", help="Start the Vayu AI Router gateway")
+    p_serve.add_argument("--config", default="vayu_config.yaml", help="Path to config YAML")
     p_serve.add_argument("--host", default="0.0.0.0", help="Bind host")
     p_serve.add_argument("--port", type=int, default=8000, help="Bind port")
 
     # report
     p_report = sub.add_parser("report", help="Print an ROI report")
     p_report.add_argument("--days", type=int, default=7, help="Number of days to report on")
-    p_report.add_argument("--db", default="aegis_telemetry.db", help="Path to telemetry DB")
+    p_report.add_argument(
+        "--db",
+        default=os.environ.get("VAYU_DB_PATH", "vayu_telemetry.db"),
+        help="Path to telemetry DB",
+    )
 
     args = parser.parse_args()
 

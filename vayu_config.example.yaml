@@ -1,16 +1,16 @@
 # ─────────────────────────────────────────────────────────────
-# Aegis Router Configuration
+# Vayu AI Router Configuration
 # ─────────────────────────────────────────────────────────────
 # Environment variables can be referenced as ${VAR_NAME}.
-# Copy this file to aegis_config.yaml and edit to taste.
+# Copy this file to vayu_config.yaml and edit to taste.
 
 router:
-  repo_id: "AkshaXA/aegis-router-v1"
+  repo_id: "AkshaXA/vayu-ai-router-v1"
   confidence_threshold: 0.85
   injection_threshold: 0.50
 
 telemetry:
-  db_path: "aegis_telemetry.db"
+  db_path: "vayu_telemetry.db"
   frontier_baseline_model: "gpt-4o"
 
 tiers:
@@ -29,7 +29,7 @@ tiers:
 
 pricing:
   sync_url: "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
-  cache_path: "~/.cache/aegis_router/model_prices.json"
+  cache_path: "~/.cache/vayu_router/model_prices.json"
   offline_mode: false
   overrides:
     # Example: local vLLM / Ollama models at $0 cost

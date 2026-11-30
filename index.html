@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aegis Router v1 — In-Browser System-1 AI Gateway</title>
+  <title>Vayu AI Router v1 — In-Browser System-1 AI Gateway</title>
   <style>
     :root {
       --bg: #0b0f19;
@@ -393,7 +393,7 @@
 <body>
   <div class="container">
     <header>
-      <h1>🛡️ Aegis Router v1</h1>
+      <h1>🛡️ Vayu AI Router v1</h1>
       <p>Single-pass <strong>ModernBERT-base (ONNX FP16)</strong> System-1 AI Gateway running <strong>100% locally in your browser</strong>. Zero tokens generated. Zero data egress.</p>
       <div class="badges">
         <span class="badge ok">Server Benchmark: 5.91 ms p50 (T4 GPU)</span>
@@ -543,7 +543,7 @@
         </div>
 
         <div class="cost-stat-card">
-          <div class="stat-label">Aegis Routed Spend</div>
+          <div class="stat-label">Vayu Routed Spend</div>
           <div id="stat-routed" class="stat-value mono">$450.80 / mo</div>
           <div id="stat-routed-model" class="stat-sub mono">$5,409.60 / yr · Tier 1: Claude Haiku 5.5</div>
         </div>
@@ -561,7 +561,7 @@
     </div>
 
     <p class="footer-note">
-      Weights hosted on Hugging Face: <a href="https://huggingface.co/AkshaXA/aegis-router-v1" target="_blank">AkshaXA/aegis-router-v1</a> · Open DevTools → Network after load to verify zero data egress.
+      Weights hosted on Hugging Face: <a href="https://huggingface.co/AkshaXA/vayu-ai-router-v1" target="_blank">AkshaXA/vayu-ai-router-v1</a> · Open DevTools → Network after load to verify zero data egress.
     </p>
   </div>
 
@@ -571,7 +571,7 @@
   <script type="module">
     import { AutoTokenizer, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers";
 
-    const REPO_ID = "AkshaXA/aegis-router-v1";
+    const REPO_ID = "AkshaXA/vayu-ai-router-v1";
     const MODEL_URL = `https://huggingface.co/${REPO_ID}/resolve/main/aegis_router_v1_fp16.onnx`;
 
     const TIER_LABELS = [

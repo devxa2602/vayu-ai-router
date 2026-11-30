@@ -1,4 +1,4 @@
-"""Load and validate aegis_config.yaml with env-var expansion and sensible defaults."""
+"""Load and validate vayu_config.yaml with env-var expansion and sensible defaults."""
 
 from __future__ import annotations
 
@@ -44,14 +44,14 @@ def _expand_recursive(obj: Any) -> Any:
 
 @dataclass
 class RouterConfig:
-    repo_id: str = "AkshaXA/aegis-router-v1"
+    repo_id: str = "AkshaXA/vayu-ai-router-v1"
     confidence_threshold: float = 0.85
     injection_threshold: float = 0.50
 
 
 @dataclass
 class TelemetryConfig:
-    db_path: str = "aegis_telemetry.db"
+    db_path: str = "vayu_telemetry.db"
     frontier_baseline_model: str = "gpt-4o"
 
 
@@ -72,13 +72,13 @@ class PricingOverride:
 @dataclass
 class PricingConfig:
     sync_url: str = "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
-    cache_path: str = "~/.cache/aegis_router/model_prices.json"
+    cache_path: str = "~/.cache/vayu_router/model_prices.json"
     offline_mode: bool = False
     overrides: Dict[str, PricingOverride] = field(default_factory=dict)
 
 
 @dataclass
-class AegisConfig:
+class VayuConfig:
     router: RouterConfig = field(default_factory=RouterConfig)
     telemetry: TelemetryConfig = field(default_factory=TelemetryConfig)
     tiers: Dict[int, TierConfig] = field(default_factory=dict)
@@ -97,11 +97,19 @@ _DEFAULT_TIERS: Dict[int, TierConfig] = {
 # ── Loader ───────────────────────────────────────────────────────────────────
 
 
-def load_config(path: str | Path | None = None) -> AegisConfig:
+def load_config(path: str | Path | None = None) -> VayuConfig:
     """Load config from *path* (YAML).  Returns sensible defaults when *path* is ``None``."""
 
     if path is None:
-        cfg = AegisConfig(tiers=dict(_DEFAULT_TIERS))
+        cfg = VayuConfig(
+            telemetry=TelemetryConfig(
+                db_path=os.environ.get("VAYU_DB_PATH", TelemetryConfig.db_path),
+                frontier_baseline_model=os.environ.get(
+                    "VAYU_FRONTIER_MODEL", TelemetryConfig.frontier_baseline_model
+                ),
+            ),
+            tiers=dict(_DEFAULT_TIERS),
+        )
         return cfg
 
     path = Path(path)
@@ -127,8 +135,9 @@ def load_config(path: str | Path | None = None) -> AegisConfig:
     # ── telemetry ──
     t = raw.get("telemetry", {})
     telemetry = TelemetryConfig(
-        db_path=t.get("db_path", TelemetryConfig.db_path),
-        frontier_baseline_model=t.get("frontier_baseline_model", TelemetryConfig.frontier_baseline_model),
+        db_path=os.environ.get("VAYU_DB_PATH") or t.get("db_path", TelemetryConfig.db_path),
+        frontier_baseline_model=os.environ.get("VAYU_FRONTIER_MODEL")
+        or t.get("frontier_baseline_model", TelemetryConfig.frontier_baseline_model),
     )
 
     # ── tiers ──
@@ -160,4 +169,4 @@ def load_config(path: str | Path | None = None) -> AegisConfig:
         overrides=overrides,
     )
 
-    return AegisConfig(router=router, telemetry=telemetry, tiers=tiers, pricing=pricing)
+    return VayuConfig(router=router, telemetry=telemetry, tiers=tiers, pricing=pricing)

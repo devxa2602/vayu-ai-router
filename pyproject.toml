@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "aegis-ai-router"
+name = "vayu-ai-router"
 version = "1.0.0"
 description = "Sub-6ms, zero-egress LLM routing, prompt-injection defense, and tool dispatch gateway."
 readme = "README.md"
@@ -40,15 +40,15 @@ gpu = ["onnxruntime-gpu>=1.15.0"]
 dev = ["pytest>=7.0", "pytest-asyncio>=0.21.0"]
 
 [project.scripts]
-aegis-router = "aegis_router.cli:main"
+vayu-router = "vayu_router.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/devxa2602/AegisRouter"
-Repository = "https://github.com/devxa2602/AegisRouter"
-"Bug Tracker" = "https://github.com/devxa2602/AegisRouter/issues"
+Homepage = "https://github.com/devxa2602/vayu-ai-router"
+Repository = "https://github.com/devxa2602/vayu-ai-router"
+"Bug Tracker" = "https://github.com/devxa2602/vayu-ai-router/issues"
 
 [tool.hatch.build.targets.wheel]
-packages = ["aegis_router"]
+packages = ["vayu_router"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

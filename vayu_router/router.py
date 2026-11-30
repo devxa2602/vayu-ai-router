@@ -1,4 +1,4 @@
-"""Lazy ONNX Runtime + ModernBERT tokenizer loader for the Aegis Router model."""
+"""Lazy ONNX Runtime + ModernBERT tokenizer loader for the Vayu AI Router model."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Optional
 
 import numpy as np
 
-from aegis_router.config import AegisConfig
+from vayu_router.config import VayuConfig
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +29,7 @@ def _sigmoid(x: float) -> float:
 
 @dataclass
 class RoutingResult:
-    """Outcome of a single Aegis Router forward pass."""
+    """Outcome of a single Vayu AI Router forward pass."""
 
     tier: int  # 0, 1, or 2
     tier_label: str
@@ -41,10 +41,10 @@ class RoutingResult:
     latency_ms: float
 
 
-class AegisRouterModel:
+class VayuRouterModel:
     """Lazy-loading wrapper around the ONNX model + tokenizer."""
 
-    def __init__(self, config: AegisConfig) -> None:
+    def __init__(self, config: VayuConfig) -> None:
         self._config = config
         self._session = None
         self._tokenizer = None
@@ -78,7 +78,7 @@ class AegisRouterModel:
 
         logger.info("Creating ONNX session with providers: %s", providers)
         self._session = ort.InferenceSession(model_path, providers=providers)
-        logger.info("Aegis Router model loaded successfully.")
+        logger.info("Vayu AI Router model loaded successfully.")
 
     def route(self, prompt: str) -> RoutingResult:
         """Run a single forward pass and return the routing decision."""

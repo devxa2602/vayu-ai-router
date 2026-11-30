@@ -14,16 +14,16 @@ env/
 .pytest_cache/
 .coverage
 
-# Local secrets & runtime configs (keep aegis_config.example.yaml tracked!)
+# Local secrets & runtime configs (keep vayu_config.example.yaml tracked!)
 .env
 .env.*
-aegis_config.yaml
+vayu_config.yaml
 
 # Local SQLite telemetry databases (WAL files included)
 *.db
 *.db-shm
 *.db-wal
-aegis_telemetry.db*
+vayu_telemetry.db*
 
 # Large model weights (hosted on Hugging Face, not GitHub)
 *.onnx

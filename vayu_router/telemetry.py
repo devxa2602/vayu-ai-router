@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS routing_logs (
     tool_intent           TEXT    NOT NULL DEFAULT '',
     blocked               INTEGER NOT NULL DEFAULT 0,
     injection_prob        REAL    NOT NULL DEFAULT 0.0,
-    aegis_latency_ms      REAL    NOT NULL DEFAULT 0.0,
+    vayu_latency_ms       REAL    NOT NULL DEFAULT 0.0,
     prompt_tokens         INTEGER NOT NULL DEFAULT 0,
     cached_tokens         INTEGER NOT NULL DEFAULT 0,
     completion_tokens     INTEGER NOT NULL DEFAULT 0,
@@ -55,7 +55,7 @@ class TelemetryLogger:
         tool_intent: str,
         blocked: bool,
         injection_prob: float,
-        aegis_latency_ms: float,
+        vayu_latency_ms: float,
         prompt_tokens: int = 0,
         cached_tokens: int = 0,
         completion_tokens: int = 0,
@@ -68,7 +68,7 @@ class TelemetryLogger:
             """
             INSERT INTO routing_logs (
                 ts, routed_model, tier, tier_confidence, escalated,
-                tool_intent, blocked, injection_prob, aegis_latency_ms,
+                tool_intent, blocked, injection_prob, vayu_latency_ms,
                 prompt_tokens, cached_tokens, completion_tokens,
                 actual_cost_usd, counterfactual_cost_usd, cost_status
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -82,7 +82,7 @@ class TelemetryLogger:
                 tool_intent,
                 int(blocked),
                 injection_prob,
-                aegis_latency_ms,
+                vayu_latency_ms,
                 prompt_tokens,
                 cached_tokens,
                 completion_tokens,
@@ -167,7 +167,7 @@ def generate_roi_report(db_path: str | Path, days: int = 7) -> ROIReport:
     escalated = sum(1 for r in rows if r["escalated"])
     unpriced = sum(1 for r in rows if r["cost_status"] == "UNPRICED")
 
-    latencies = sorted(r["aegis_latency_ms"] for r in rows)
+    latencies = sorted(r["vayu_latency_ms"] for r in rows)
 
     def _percentile(data: List[float], pct: float) -> float:
         if not data:
