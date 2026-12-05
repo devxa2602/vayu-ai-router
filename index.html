@@ -421,10 +421,10 @@
 
         <div class="slider-row">
           <div class="slider-header">
-            <span>Fail-Safe Confidence Threshold</span>
-            <span id="thresh-val" class="mono">0.85</span>
+            <span>Frontier-Risk Escalation Threshold</span>
+            <span id="thresh-val" class="mono">0.30</span>
           </div>
-          <input id="thresh-slider" type="range" min="0.50" max="0.99" step="0.01" value="0.85" />
+          <input id="thresh-slider" type="range" min="0.10" max="0.80" step="0.01" value="0.30" />
         </div>
 
         <button id="route-btn" class="primary" disabled>Loading Model...</button>
@@ -875,12 +875,24 @@
         const toolLogits = toFloat32Array(results.tool_logits);
 
         const tierProbs = softmax(tierLogits);
+        const pSlm = tierProbs[0];
+        const pFrontier = tierProbs[2];
         const rawTierIdx = tierProbs.indexOf(Math.max(...tierProbs));
-        const tierConf = tierProbs[rawTierIdx];
 
-        const threshold = parseFloat(threshSlider.value);
-        const escalated = tierConf < threshold && rawTierIdx !== 2;
-        const finalTierIdx = escalated ? 2 : rawTierIdx;
+        const frontierRiskThreshold = parseFloat(threshSlider.value);
+        const slmConfidenceThreshold = 0.55;
+
+        let finalTierIdx;
+        let escalated = false;
+        if (pFrontier >= frontierRiskThreshold) {
+          finalTierIdx = 2;
+          escalated = rawTierIdx !== 2;
+        } else if (pSlm >= slmConfidenceThreshold) {
+          finalTierIdx = 0;
+        } else {
+          finalTierIdx = 1;
+        }
+        const tierConf = tierProbs[finalTierIdx];
 
         const injProb = sigmoid(guardLogits[0]);
         const blocked = injProb >= 0.5;
@@ -900,8 +912,8 @@
           box.className = "result-box routed";
           title.textContent = `✅ ${TIER_LABELS[finalTierIdx]}`;
           sub.textContent = escalated
-            ? `Fail-safe escalated to Frontier (confidence ${(tierConf * 100).toFixed(1)}% < ${(threshold * 100).toFixed(0)}% threshold).`
-            : `Routed directly with ${(tierConf * 100).toFixed(1)}% calibrated confidence.`;
+            ? `Fail-safe escalated to Frontier (frontier risk ${(pFrontier * 100).toFixed(1)}% >= ${(frontierRiskThreshold * 100).toFixed(0)}% threshold).`
+            : `Routed directly with ${(tierConf * 100).toFixed(1)}% tier confidence.`;
         }
 
         document.getElementById("m-tool").textContent = `${TOOL_LABELS[toolIdx]} (${(toolProbs[toolIdx] * 100).toFixed(1)}%)`;

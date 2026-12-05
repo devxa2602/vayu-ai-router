@@ -45,7 +45,9 @@ def _expand_recursive(obj: Any) -> Any:
 @dataclass
 class RouterConfig:
     repo_id: str = "AkshaXA/vayu-ai-router-v1"
-    confidence_threshold: float = 0.85
+    frontier_risk_threshold: float = 0.30
+    slm_confidence_threshold: float = 0.55
+    confidence_threshold: float = 0.85  # deprecated, kept for backward compatibility
     injection_threshold: float = 0.50
 
 
@@ -128,6 +130,8 @@ def load_config(path: str | Path | None = None) -> VayuConfig:
     r = raw.get("router", {})
     router = RouterConfig(
         repo_id=r.get("repo_id", RouterConfig.repo_id),
+        frontier_risk_threshold=float(r.get("frontier_risk_threshold", RouterConfig.frontier_risk_threshold)),
+        slm_confidence_threshold=float(r.get("slm_confidence_threshold", RouterConfig.slm_confidence_threshold)),
         confidence_threshold=float(r.get("confidence_threshold", RouterConfig.confidence_threshold)),
         injection_threshold=float(r.get("injection_threshold", RouterConfig.injection_threshold)),
     )

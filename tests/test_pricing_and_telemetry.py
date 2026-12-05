@@ -336,4 +336,76 @@ pricing:
     def test_default_config(self):
         cfg = load_config(None)
         assert cfg.router.repo_id == "AkshaXA/vayu-ai-router-v1"
+        assert cfg.router.frontier_risk_threshold == 0.30
+        assert cfg.router.slm_confidence_threshold == 0.55
         assert len(cfg.tiers) == 3
+
+    def test_load_frontier_risk_thresholds(self, tmp_path: Path):
+        config_file = tmp_path / "new_config.yaml"
+        config_file.write_text("""\
+router:
+  repo_id: "test/model"
+  frontier_risk_threshold: 0.25
+  slm_confidence_threshold: 0.60
+  injection_threshold: 0.50
+""")
+        cfg = load_config(config_file)
+        assert cfg.router.frontier_risk_threshold == 0.25
+        assert cfg.router.slm_confidence_threshold == 0.60
+
+
+class TestFrontierRiskPolicy:
+    @staticmethod
+    def _mock_router(probs: list[float], frontier_risk: float = 0.30, slm_conf: float = 0.55):
+        import numpy as np
+        from vayu_router.router import VayuRouterModel
+
+        cfg = VayuConfig(
+            router=RouterConfig(
+                frontier_risk_threshold=frontier_risk,
+                slm_confidence_threshold=slm_conf,
+            )
+        )
+        model = VayuRouterModel(cfg)
+        logits = np.log(np.array([probs], dtype=np.float32))
+        guard_logits = np.array([[-10.0]], dtype=np.float32)
+        tool_logits = np.array([[5.0, 0.0, 0.0, 0.0, 0.0]], dtype=np.float32)
+
+        class _MockTokenizer:
+            def __call__(self, *args, **kwargs):
+                return {
+                    "input_ids": np.array([[1, 2, 3]], dtype=np.int64),
+                    "attention_mask": np.array([[1, 1, 1]], dtype=np.int64),
+                }
+
+        class _MockSession:
+            def run(self, *_args, **_kwargs):
+                return [logits, guard_logits, tool_logits]
+
+        model._tokenizer = _MockTokenizer()
+        model._session = _MockSession()
+        return model
+
+    def test_frontier_direct_when_argmax_is_frontier(self):
+        model = self._mock_router([0.10, 0.20, 0.70])
+        res = model.route("complex prompt")
+        assert res.tier == 2
+        assert res.escalated is False
+
+    def test_frontier_escalated_when_risk_meets_threshold_but_argmax_not_frontier(self):
+        model = self._mock_router([0.25, 0.40, 0.35])
+        res = model.route("ambiguous risky prompt")
+        assert res.tier == 2
+        assert res.escalated is True
+
+    def test_slm_when_low_frontier_risk_and_high_slm_confidence(self):
+        model = self._mock_router([0.60, 0.25, 0.15])
+        res = model.route("simple prompt")
+        assert res.tier == 0
+        assert res.escalated is False
+
+    def test_mid_fallback_when_split_between_slm_and_mid(self):
+        model = self._mock_router([0.45, 0.40, 0.15])
+        res = model.route("moderate prompt")
+        assert res.tier == 1
+        assert res.escalated is False

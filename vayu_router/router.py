@@ -101,12 +101,23 @@ class VayuRouterModel:
 
         tier_logits, guard_logits, tool_logits = outputs
 
-        # Tier
+        # Tier — Frontier-Risk Escalation Policy
         tier_probs = _softmax(tier_logits)[0]
+        p_slm = float(tier_probs[0])
+        p_frontier = float(tier_probs[2])
         raw_tier = int(np.argmax(tier_probs))
-        tier_conf = float(tier_probs[raw_tier])
-        escalated = tier_conf < self._config.router.confidence_threshold and raw_tier != 2
-        final_tier = 2 if escalated else raw_tier
+
+        if p_frontier >= self._config.router.frontier_risk_threshold:
+            final_tier = 2
+            escalated = raw_tier != 2
+        elif p_slm >= self._config.router.slm_confidence_threshold:
+            final_tier = 0
+            escalated = False
+        else:
+            final_tier = 1
+            escalated = False
+
+        tier_conf = float(tier_probs[final_tier])
 
         # Guardrail
         inj_prob = _sigmoid(float(guard_logits[0][0]))

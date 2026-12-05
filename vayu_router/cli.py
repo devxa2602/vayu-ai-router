@@ -33,7 +33,8 @@ def _cmd_init(args: argparse.Namespace) -> None:
             """\
 router:
   repo_id: "AkshaXA/vayu-ai-router-v1"
-  confidence_threshold: 0.85
+  frontier_risk_threshold: 0.30
+  slm_confidence_threshold: 0.55
   injection_threshold: 0.50
 
 telemetry:
