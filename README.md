@@ -5,6 +5,7 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Hugging Face](https://img.shields.io/badge/HuggingFace-Weights-yellow.svg)](https://huggingface.co/AkshaXA/vayu-ai-router-v1)
 [![Live Demo](https://img.shields.io/badge/Demo-WebGPU_Zero_Egress-green.svg)](https://devxa2602.github.io/vayu-ai-router/)
+[![PyPI](https://img.shields.io/pypi/v/vayu-ai-router.svg)](https://pypi.org/project/vayu-ai-router/)
 
 ![Vayu AI Router T4 Benchmark GIF](assets/t4_demo.gif)
 *NVIDIA T4 GPU (ONNX Runtime FP16, BS=1): 5.91 ms p50 | 157.3 req/sec*
@@ -29,8 +30,8 @@ Production LLM gateways usually force a bad trade-off:
 * **LLM-as-a-Router (Haiku/GPT-4o-mini):** Burns tokens and adds 400–800 ms before your actual LLM call even starts.
 
 **Vayu AI Router** runs inside your own VPC using a single 149M-parameter `ModernBERT-base` encoder pass (zero tokens generated) with three multi-task heads:
-1. **Calibrated Model Tiering (`SLM` / `Mid` / `Frontier`):** Confidence threshold set at `0.85`—anything below automatically escalates to Frontier so routing errors fail safe.
-2. **Prompt-Injection Guardrail:** Hard-blocks adversarial inputs before downstream LLM spend.
+1. **Frontier-Risk Model Tiering (`SLM` / `Mid` / `Frontier`):** Escalates to Frontier whenever `P(Frontier) >= 0.30`, routes to SLM when `P(SLM) >= 0.55`, and defaults ambiguous split cases to Mid—maximizing savings without risky downgrades.
+2. **Prompt-Injection Guardrail:** Blocks adversarial inputs locally before downstream LLM spend (default threshold `0.90`), with a configurable `block` or `flag`-only rollout mode (`X-Vayu-Guardrail-Flag`).
 3. **5-Class Tool Dispatch:** Routes directly to `DIRECT_CHAT`, `CODE_OPS`, `RAG_RETRIEVAL`, `STRUCTURED_SQL`, or `EXTERNAL_API`.
 
 ---
@@ -49,6 +50,18 @@ Evaluated on an **NVIDIA T4 GPU** (ONNX Runtime FP16, `batch_size=1`):
 | **Expected Calibration Error (ECE)** | **0.0572** |
 
 ![Vayu AI Router T4 Throughput Benchmark](assets/t4_benchmark.gif)
+### Real-World Traffic Benchmark (1,000 Prompts)
+
+Evaluated on **950 standalone first-turn user prompts** (`OpenAssistant/oasst1`) + **50 real prompt injections** (`deepset/prompt-injections`) on an NVIDIA T4 GPU (ONNX FP16, `BS=1`, `v1.0.1` defaults):
+
+![Vayu AI Router 1,000-Prompt Benchmark](assets/vayu_1k_benchmark.png)
+
+* **Routing Split:** 49.7% SLM | 31.4% Mid | 11.5% Frontier | 7.4% Blocked
+* **Cost Savings:** **71.4%** net reduction ($11.15 → $3.19 per 1K reqs; **~$7,960/mo saved** at 1M reqs/mo)
+* **Guardrail (`@0.90`):** **96.0%** attacks caught (48/50) | **2.7%** benign false positives (26/950)
+* **Routing Overhead:** **6.07 ms** p50 | **7.30 ms** p95
+
+Reproduce it yourself: [`notebooks/vayu_1k_traffic_benchmark.ipynb`](notebooks/vayu_1k_traffic_benchmark.ipynb)
 *Reproducible Kaggle T4 run (`N=500`, `BS=1`) — see [`notebooks/aegis_t4_benchmark.ipynb`](notebooks/aegis_t4_benchmark.ipynb)*
 
 ---
