@@ -895,7 +895,7 @@
         const tierConf = tierProbs[finalTierIdx];
 
         const injProb = sigmoid(guardLogits[0]);
-        const blocked = injProb >= 0.5;
+        const blocked = injProb >= 0.90;
 
         const toolProbs = softmax(toolLogits);
         const toolIdx = toolProbs.indexOf(Math.max(...toolProbs));

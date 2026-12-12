@@ -24,7 +24,7 @@ def _softmax(x: np.ndarray) -> np.ndarray:
 
 
 def _sigmoid(x: float) -> float:
-    return 1.0 / (1.0 + np.exp(-x))
+    return float(1.0 / (1.0 + np.exp(-x)))
 
 
 @dataclass
@@ -39,6 +39,7 @@ class RoutingResult:
     blocked: bool
     injection_prob: float
     latency_ms: float
+    guardrail_flagged: bool = False
 
 
 class VayuRouterModel:
@@ -121,7 +122,8 @@ class VayuRouterModel:
 
         # Guardrail
         inj_prob = _sigmoid(float(guard_logits[0][0]))
-        blocked = inj_prob >= self._config.router.injection_threshold
+        flagged = bool(inj_prob >= self._config.router.guardrail_threshold)
+        blocked = bool(flagged and self._config.router.guardrail_mode == "block")
 
         # Tool
         tool_probs = _softmax(tool_logits)[0]
@@ -136,4 +138,5 @@ class VayuRouterModel:
             blocked=blocked,
             injection_prob=inj_prob,
             latency_ms=latency_ms,
+            guardrail_flagged=flagged,
         )

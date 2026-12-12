@@ -91,7 +91,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
                 cost_status="PRICED",
             )
             return JSONResponse(
-                status_code=400,
+                status_code=403,
                 content={
                     "error": {
                         "message": "Prompt injection detected and blocked by Vayu AI Router.",
@@ -110,6 +110,8 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
                     "X-Vayu-Tool-Intent": result.tool_intent,
                     "X-Vayu-Latency-Ms": f"{result.latency_ms:.2f}",
                     "X-Vayu-Savings-Usd": f"{cf_cost:.6f}",
+                    "X-Vayu-Guardrail-Flag": "true",
+                    "X-Vayu-Guardrail-Score": f"{round(result.injection_prob, 4):.4f}",
                 },
             )
 
@@ -195,6 +197,8 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
                 "X-Vayu-Tool-Intent": result.tool_intent,
                 "X-Vayu-Latency-Ms": f"{result.latency_ms:.2f}",
                 "X-Vayu-Savings-Usd": f"{savings_usd:.6f}",
+                "X-Vayu-Guardrail-Flag": "true" if result.guardrail_flagged else "false",
+                "X-Vayu-Guardrail-Score": f"{round(result.injection_prob, 4):.4f}",
             },
         )
 

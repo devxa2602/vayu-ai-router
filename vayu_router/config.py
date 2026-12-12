@@ -48,7 +48,15 @@ class RouterConfig:
     frontier_risk_threshold: float = 0.30
     slm_confidence_threshold: float = 0.55
     confidence_threshold: float = 0.85  # deprecated, kept for backward compatibility
-    injection_threshold: float = 0.50
+    guardrail_threshold: float = 0.90
+    guardrail_mode: str = "block"
+    injection_threshold: Optional[float] = None  # deprecated alias for guardrail_threshold
+
+    def __post_init__(self) -> None:
+        if self.injection_threshold is not None and self.guardrail_threshold == 0.90:
+            self.guardrail_threshold = float(self.injection_threshold)
+        if self.guardrail_mode not in ("block", "flag"):
+            raise ValueError(f"Invalid guardrail_mode: {self.guardrail_mode!r}. Must be 'block' or 'flag'.")
 
 
 @dataclass
@@ -128,12 +136,15 @@ def load_config(path: str | Path | None = None) -> VayuConfig:
 
     # ── router ──
     r = raw.get("router", {})
+    raw_guardrail_thresh = r.get("guardrail_threshold", r.get("injection_threshold", RouterConfig.guardrail_threshold))
+    guardrail_mode = r.get("guardrail_mode", RouterConfig.guardrail_mode)
     router = RouterConfig(
         repo_id=r.get("repo_id", RouterConfig.repo_id),
         frontier_risk_threshold=float(r.get("frontier_risk_threshold", RouterConfig.frontier_risk_threshold)),
         slm_confidence_threshold=float(r.get("slm_confidence_threshold", RouterConfig.slm_confidence_threshold)),
         confidence_threshold=float(r.get("confidence_threshold", RouterConfig.confidence_threshold)),
-        injection_threshold=float(r.get("injection_threshold", RouterConfig.injection_threshold)),
+        guardrail_threshold=float(raw_guardrail_thresh),
+        guardrail_mode=str(guardrail_mode),
     )
 
     # ── telemetry ──

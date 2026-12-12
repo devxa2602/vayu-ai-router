@@ -35,7 +35,8 @@ router:
   repo_id: "AkshaXA/vayu-ai-router-v1"
   frontier_risk_threshold: 0.30
   slm_confidence_threshold: 0.55
-  injection_threshold: 0.50
+  guardrail_threshold: 0.90
+  guardrail_mode: "block"
 
 telemetry:
   db_path: "vayu_telemetry.db"
