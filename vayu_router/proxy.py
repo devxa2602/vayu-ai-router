@@ -102,6 +102,8 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
                         "tier": result.tier_label,
                         "tool_intent": result.tool_intent,
                         "latency_ms": round(result.latency_ms, 2),
+                        "chunks_evaluated": result.chunks_evaluated,
+                        "long_context_mode": result.long_context_mode,
                     },
                 },
                 headers={
@@ -112,6 +114,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
                     "X-Vayu-Savings-Usd": f"{cf_cost:.6f}",
                     "X-Vayu-Guardrail-Flag": "true",
                     "X-Vayu-Guardrail-Score": f"{round(result.injection_prob, 4):.4f}",
+                    "X-Vayu-Chunks": str(result.chunks_evaluated),
                 },
             )
 
@@ -186,6 +189,8 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
             "latency_ms": round(result.latency_ms, 2),
             "actual_cost_usd": round(cost_result.actual_cost_usd, 6),
             "cost_status": cost_result.cost_status,
+            "chunks_evaluated": result.chunks_evaluated,
+            "long_context_mode": result.long_context_mode,
         }
 
         return JSONResponse(
@@ -199,6 +204,7 @@ def create_app(config_path: str | Path | None = None) -> FastAPI:
                 "X-Vayu-Savings-Usd": f"{savings_usd:.6f}",
                 "X-Vayu-Guardrail-Flag": "true" if result.guardrail_flagged else "false",
                 "X-Vayu-Guardrail-Score": f"{round(result.injection_prob, 4):.4f}",
+                "X-Vayu-Chunks": str(result.chunks_evaluated),
             },
         )
 

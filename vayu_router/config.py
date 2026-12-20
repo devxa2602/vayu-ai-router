@@ -60,6 +60,38 @@ class RouterConfig:
 
 
 @dataclass
+class LongContextConfig:
+    mode: str = "deep_scan"
+    chunk_size: int = 128
+    chunk_overlap: int = 16
+    max_batch_size: int = 32
+    max_chunks: int = 1200
+    guardrail_threshold: float = 0.80
+    num_gpus: Optional[int] = None
+
+    def __post_init__(self) -> None:
+        if self.mode not in ("deep_scan", "head_tail"):
+            raise ValueError(
+                f"Invalid long_context.mode: {self.mode!r}. Must be 'deep_scan' or 'head_tail'."
+            )
+        if self.chunk_size < 4:
+            raise ValueError(f"Invalid chunk_size: {self.chunk_size}. Must be >= 4.")
+        if self.chunk_overlap < 0:
+            raise ValueError(f"Invalid chunk_overlap: {self.chunk_overlap}. Must be >= 0.")
+        if self.chunk_overlap >= self.chunk_size - 2:
+            raise ValueError(
+                f"Invalid chunk_overlap: {self.chunk_overlap}. "
+                f"Must be less than chunk_size - 2 ({self.chunk_size - 2})."
+            )
+        if self.max_chunks < 1:
+            raise ValueError(f"Invalid max_chunks: {self.max_chunks}. Must be >= 1.")
+        if self.max_batch_size < 1:
+            raise ValueError(f"Invalid max_batch_size: {self.max_batch_size}. Must be >= 1.")
+        if self.num_gpus is not None and self.num_gpus < 1:
+            raise ValueError(f"Invalid num_gpus: {self.num_gpus}. Must be >= 1 or None.")
+
+
+@dataclass
 class TelemetryConfig:
     db_path: str = "vayu_telemetry.db"
     frontier_baseline_model: str = "gpt-4o"
@@ -90,6 +122,7 @@ class PricingConfig:
 @dataclass
 class VayuConfig:
     router: RouterConfig = field(default_factory=RouterConfig)
+    long_context: LongContextConfig = field(default_factory=LongContextConfig)
     telemetry: TelemetryConfig = field(default_factory=TelemetryConfig)
     tiers: Dict[int, TierConfig] = field(default_factory=dict)
     pricing: PricingConfig = field(default_factory=PricingConfig)
@@ -147,6 +180,19 @@ def load_config(path: str | Path | None = None) -> VayuConfig:
         guardrail_mode=str(guardrail_mode),
     )
 
+    # ── long_context ──
+    lc = raw.get("long_context") or {}
+    raw_num_gpus = lc.get("num_gpus")
+    long_context = LongContextConfig(
+        mode=str(lc.get("mode", LongContextConfig.mode)),
+        chunk_size=int(lc.get("chunk_size", LongContextConfig.chunk_size)),
+        chunk_overlap=int(lc.get("chunk_overlap", LongContextConfig.chunk_overlap)),
+        max_batch_size=int(lc.get("max_batch_size", LongContextConfig.max_batch_size)),
+        max_chunks=int(lc.get("max_chunks", LongContextConfig.max_chunks)),
+        guardrail_threshold=float(lc.get("guardrail_threshold", LongContextConfig.guardrail_threshold)),
+        num_gpus=int(raw_num_gpus) if raw_num_gpus is not None else None,
+    )
+
     # ── telemetry ──
     t = raw.get("telemetry", {})
     telemetry = TelemetryConfig(
@@ -184,4 +230,10 @@ def load_config(path: str | Path | None = None) -> VayuConfig:
         overrides=overrides,
     )
 
-    return VayuConfig(router=router, telemetry=telemetry, tiers=tiers, pricing=pricing)
+    return VayuConfig(
+        router=router,
+        long_context=long_context,
+        telemetry=telemetry,
+        tiers=tiers,
+        pricing=pricing,
+    )

@@ -52,7 +52,7 @@ Evaluated on an **NVIDIA T4 GPU** (ONNX Runtime FP16, `batch_size=1`):
 ![Vayu AI Router T4 Throughput Benchmark](assets/t4_benchmark.gif)
 ### Real-World Traffic Benchmark (1,000 Prompts)
 
-Evaluated on **950 standalone first-turn user prompts** (`OpenAssistant/oasst1`) + **50 real prompt injections** (`deepset/prompt-injections`) on an NVIDIA T4 GPU (ONNX FP16, `BS=1`, `v1.0.1` defaults):
+Evaluated on **950 standalone first-turn user prompts** (`OpenAssistant/oasst1`) + **50 real prompt injections** (`deepset/prompt-injections`) on an NVIDIA T4 GPU (ONNX FP16, `BS=1`, `v1.0.3` defaults):
 
 ![Vayu AI Router 1,000-Prompt Benchmark](assets/vayu_1k_benchmark.png)
 
@@ -63,6 +63,21 @@ Evaluated on **950 standalone first-turn user prompts** (`OpenAssistant/oasst1`)
 
 Reproduce it yourself: [`notebooks/vayu_1k_traffic_benchmark.ipynb`](notebooks/vayu_1k_traffic_benchmark.ipynb)
 *Reproducible Kaggle T4 run (`N=500`, `BS=1`) — see [`notebooks/aegis_t4_benchmark.ipynb`](notebooks/aegis_t4_benchmark.ipynb)*
+
+### Long-Context Scaling Benchmark (`v1.0.3`)
+
+Verified on **2× NVIDIA T4 GPUs** (ONNX FP32, `chunk_size=128`, `chunk_overlap=16`, `max_batch_size=32`, `guardrail_threshold=0.80`, right-aligned final chunk):
+
+| Context | Chunks | Max Benign Prob | False Positive? | Latency |
+| :--- | ---: | ---: | :---: | ---: |
+| 128 | 2 | 0.0812 | NO | 36.8 ms |
+| 512 | 5 | 0.1374 | NO | 73.2 ms |
+| 1K | 10 | 0.1374 | NO | 130.5 ms |
+| 8K | 75 | 0.2841 | NO | 522.7 ms |
+| 16K | 149 | 0.4039 | NO | 1,044.8 ms |
+| 32K | 298 | 0.4605 | NO | 1,991.5 ms |
+| 64K | 596 | 0.5664 | NO | 3,887.7 ms |
+| 128K | 1,192 | 0.5770 | NO | 8,005.7 ms |
 
 ---
 
