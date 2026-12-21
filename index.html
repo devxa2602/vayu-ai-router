@@ -30,10 +30,11 @@
     <div class="nav-inner">
       <a href="#" class="nav-brand" aria-label="Vayu AI Router Home">
         <span class="wordmark">vayu</span>
-        <span class="version-tag">v1.0.1 · Apache 2.0</span>
+        <span class="version-tag">v1.0.4 · Apache 2.0</span>
       </a>
 
       <nav class="nav-links" aria-label="Primary">
+        <a href="#audit-spend">Audit Logs</a>
         <a href="#how-it-works">How it works</a>
         <a href="#benchmarks">Benchmarks</a>
         <a href="#compare">Compare</a>
@@ -42,7 +43,7 @@
 
       <div class="nav-actions">
         <a href="https://github.com/devxa2602/vayu-ai-router" target="_blank" rel="noopener" class="nav-github">GitHub ★</a>
-        <a href="demo.html" class="btn btn-primary btn-sm">Try WebGPU Demo</a>
+        <a href="demo.html#audit" class="btn btn-primary btn-sm">Audit Logs in Browser</a>
       </div>
 
       <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Toggle Menu" aria-expanded="false">
@@ -53,12 +54,13 @@
     </div>
 
     <div id="mobile-drawer" class="mobile-drawer">
+      <a href="#audit-spend">Audit Logs</a>
       <a href="#how-it-works">How it works</a>
       <a href="#benchmarks">Benchmarks</a>
       <a href="#compare">Compare</a>
       <a href="#pricing">Pricing</a>
       <a href="https://github.com/devxa2602/vayu-ai-router" target="_blank" rel="noopener">GitHub ★</a>
-      <a href="demo.html" class="btn btn-primary btn-sm">Try WebGPU Demo</a>
+      <a href="demo.html#audit" class="btn btn-primary btn-sm">Audit Logs in Browser</a>
     </div>
   </header>
 
@@ -69,25 +71,25 @@
         <div class="hero-copy">
           <div class="eyebrow">
             <span class="eyebrow-dot"></span>
-            <span>v1.0.1 Open-Weight · 149M ModernBERT ONNX FP16 · Apache 2.0</span>
+            <span>v1.0.4 Open-Weight · 149M ModernBERT FP32 ONNX · 128K deep_scan · Apache 2.0</span>
           </div>
 
           <h1>Stop paying frontier prices for simple prompts.</h1>
 
           <p class="hero-sub">
-            A local-first ONNX gateway that routes by difficulty, blocks prompt injections, and proves exact dollar savings—with zero third-party egress.
+            A local-first FP32 ONNX gateway that scans up to 128K tokens (0 NaNs, 0 false positives across 128→128K benign contexts), blocks prompt injections, and proves honest allowed-only dollar savings—with zero third-party egress.
           </p>
 
           <div class="cta-cluster">
-            <button type="button" class="cli-copy-btn" data-copy="pip install vayu-ai-router">
-              <span>$ pip install vayu-ai-router</span>
+            <button type="button" class="cli-copy-btn" data-copy='pip install "vayu-ai-router[gpu]==1.0.4"'>
+              <span>$ pip install "vayu-ai-router[gpu]==1.0.4"</span>
               <span class="copy-pill">Copy</span>
             </button>
-            <a href="demo.html" class="btn btn-ghost">Launch In-Browser WebGPU Demo →</a>
+            <a href="demo.html#audit" class="btn btn-ghost">Drop a JSON/JSONL Log in Browser →</a>
           </div>
 
           <p class="hero-micro">
-            Zero data leaves your VPC · 2-line OpenAI SDK swap · Runs on CPU, T4, or WebGPU
+            Zero data leaves your VPC · CPU: <code>pip install "vayu-ai-router[cpu]==1.0.4"</code> · Runs on CPU, T4, or WebGPU
           </p>
         </div>
 
@@ -98,7 +100,7 @@
               <span></span><span></span><span></span>
             </div>
             <div class="stage-title">vayu-router serve — localhost:8000/v1</div>
-            <div class="stage-status">ONNX FP16 Ready</div>
+            <div class="stage-status">FP32 ONNX · 128K Ready</div>
           </div>
 
           <div class="stage-grid">
@@ -142,15 +144,15 @@
             <div class="stage-pane-right">
               <div class="pane-label">
                 <span>2. Single-Pass ONNX Output</span>
-                <span id="stage-latency" class="mono">8.1 ms</span>
+                <span id="stage-latency" class="mono">6.3 ms</span>
               </div>
 
               <div id="stage-decision-banner" class="decision-banner">
                 <div class="decision-main">
-                  <span id="stage-route" class="decision-route">TIER_1_SLM (gpt-4o-mini)</span>
+                  <span id="stage-route" class="decision-route">TIER_1_SLM (gpt-6-luna)</span>
                   <span id="stage-note" class="decision-note">High SLM confidence (0.94) · Frontier risk 0.02 &lt; 0.30</span>
                 </div>
-                <span id="stage-badge" class="decision-badge">95% SAVED</span>
+                <span id="stage-badge" class="decision-badge">97.5% SAVED</span>
               </div>
 
               <div class="heads-grid">
@@ -172,8 +174,8 @@
               </div>
 
               <div class="cost-compare-bar">
-                <span id="stage-cost">Vayu: $0.00006 vs gpt-4o: $0.00129</span>
-                <span id="stage-savings" class="cost-savings-pill">95% saved</span>
+                <span id="stage-cost">Vayu: $0.00025 vs claude-opus-5.5: $0.01003</span>
+                <span id="stage-savings" class="cost-savings-pill">97.5% saved</span>
               </div>
             </div>
           </div>
@@ -197,7 +199,62 @@
       </div>
     </section>
 
-    <!-- 4. Interactive "How It Works" -->
+    <!-- 4. Audit Your Own LLM Spend First -->
+    <section id="audit-spend" class="section section-surface">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">v1.0.4 Offline Auditor</span>
+          <h2>Audit Your Own LLM Spend First (Zero Install or CLI)</h2>
+          <p>Run Vayu on your historical OpenAI or Anthropic logs locally with zero data egress. Allowed-only routing savings are strictly separated from blocked injections, negative deltas are never clamped to $0, and prompts are SHA-256 redacted by default.</p>
+        </div>
+
+        <div class="bento-grid">
+          <div class="bento-card bento-wide">
+            <div>
+              <h3>Drop a JSON / JSONL log directly in your browser</h3>
+              <p>Accepts <code>.json</code>, <code>.jsonl</code>, and <code>.jsonl.gz</code> (native browser decompression) across OpenAI Chat Completions, Anthropic Messages, flat logs, and raw text. Includes December 2026 pricing parity with <code>vayu audit</code>.</p>
+            </div>
+            <div class="cta-cluster" style="justify-content: flex-start; margin: 1.25rem 0 0;">
+              <a href="demo.html#audit" class="btn btn-primary">Drop a JSON/JSONL Log in Browser (Zero Egress)</a>
+            </div>
+          </div>
+
+          <div class="bento-card bento-narrow">
+            <div>
+              <h3>Full 7-day production exports via CLI</h3>
+              <p>For tens or hundreds of thousands of rows, run the local GPU or CPU CLI directly inside your VPC:</p>
+            </div>
+            <pre class="code-block" style="margin-top: 0.75rem; font-size: 0.78rem; padding: 0.85rem;">pip install "vayu-ai-router[gpu]==1.0.4"
+vayu audit ./prod_logs_7d.jsonl.gz \
+  --slm-model gpt-6-luna \
+  --mid-model gpt-6.2-sol \
+  --frontier-model claude-opus-5.5 \
+  --markdown-out vayu_roi_report.md</pre>
+            <button type="button" class="cli-copy-btn" style="margin-top: 0.6rem; width: 100%; justify-content: space-between;" data-copy='pip install "vayu-ai-router[gpu]==1.0.4" && vayu audit ./prod_logs_7d.jsonl.gz'>
+              <span>Copy CLI command</span>
+              <span class="copy-pill">Copy</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tier-nodes" style="margin-top: 1.25rem;">
+          <div class="tier-node">
+            <div class="tier-node-title">SaaS Support (Bitext) · 2× T4 FP32</div>
+            <div class="tier-node-model"><strong>93.1%</strong> saved ($9,310 / $10K/mo) · 6.3 ms p50</div>
+          </div>
+          <div class="tier-node">
+            <div class="tier-node-title">Dev Copilot (Python) · 2× T4 FP32</div>
+            <div class="tier-node-model"><strong>48.3%</strong> allowed-only ($4,830 / $10K/mo) · 7.0 ms p50</div>
+          </div>
+          <div class="tier-node">
+            <div class="tier-node-title">General Chat + RAG (WildChat) · 2× T4 FP32</div>
+            <div class="tier-node-model"><strong>47.0%</strong> allowed-only ($4,700 / $10K/mo) · 10.1 ms p50 · 187.3 ms p99 (≤30 chunks)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Interactive "How It Works" -->
     <section id="how-it-works" class="section">
       <div class="container">
         <div class="section-header">
@@ -254,14 +311,14 @@ resp = client.chat.completions.create(
                   <div class="arch-row">
                     <div class="arch-node">Prompt</div>
                     <span class="arch-arrow">→</span>
-                    <div class="arch-node highlight">ModernBERT FP16 (8.11 ms)</div>
+                    <div class="arch-node highlight">ModernBERT FP32 ONNX (128K deep_scan)</div>
                     <span class="arch-arrow">→</span>
                   </div>
                   <div class="arch-branches">
-                    <div class="arch-branch block">Guardrail ≥ 0.90 → HTTP 403 Block (0 B egress)</div>
-                    <div class="arch-branch">p_slm ≥ 0.55 → Tier 1 SLM (gpt-4o-mini / Ollama)</div>
-                    <div class="arch-branch">Split Confidence → Tier 2 Mid (gpt-4.1-mini / vLLM)</div>
-                    <div class="arch-branch">p_frontier ≥ 0.30 → Tier 3 Frontier (gpt-4o)</div>
+                    <div class="arch-branch block">Guardrail: ≥0.90 (ch=1) / ≥0.80 (deep_scan) → HTTP 403</div>
+                    <div class="arch-branch">p_slm ≥ 0.55 → Tier 1 SLM (gpt-6-luna / local)</div>
+                    <div class="arch-branch">Split Confidence → Tier 2 Mid (gpt-6.2-sol / sonnet-5.5)</div>
+                    <div class="arch-branch">p_frontier ≥ 0.30 → Tier 3 Frontier (claude-opus-5.5)</div>
                   </div>
                 </div>
               </div>
@@ -291,15 +348,15 @@ resp = client.chat.completions.create(
         <div class="section-header">
           <span class="section-eyebrow">Benchmarks &amp; Capabilities</span>
           <h2>Engineered for latency, privacy, and cost control.</h2>
-          <p>Verified single-pass performance on NVIDIA T4 (ONNX Runtime FP16, BS=1) and air-gapped WebGPU.</p>
+          <p>Verified FP32 ONNX performance on 2× NVIDIA T4 (0 NaNs, 0 false positives across 128→128K benign contexts) and air-gapped WebGPU.</p>
         </div>
 
         <div class="bento-grid">
           <!-- Card 1 (Wide) -->
           <div class="bento-card bento-wide">
             <div>
-              <h3>Three routing decisions in one 8ms forward pass.</h3>
-              <p>Competitors chain separate jailbreak, domain, and tool models—or ask you to host a heavy 4B orchestrator LLM. Vayu runs one compact 149M ModernBERT FP16 encoder (~300 MB) to output tiering, security, and 5-class tool dispatch (<code>CODE_OPS</code>, <code>DIRECT_CHAT</code>, <code>EXTERNAL_API</code>, <code>STRUCTURED_SQL</code>, <code>DOC_QA</code>) simultaneously.</p>
+              <h3>Three routing decisions + 128K deep_scan in one FP32 ONNX model.</h3>
+              <p>Competitors chain separate jailbreak, domain, and tool models—or ask you to host a heavy 4B orchestrator LLM. Vayu runs one compact 149M ModernBERT FP32 ONNX encoder with right-aligned overlapping chunk pooling to output tiering, injection defense, and 5-class tool dispatch simultaneously with zero NaN overflows up to 128K tokens.</p>
             </div>
             <div class="bento-visual">
               <div class="prob-row">
@@ -330,7 +387,7 @@ resp = client.chat.completions.create(
             <div>
               <h3>Sub-10ms T4 routing overhead.</h3>
               <div class="big-stat">5.32 ms <span class="big-stat-sub">p50 ONNX · 186.4 req/sec</span></div>
-              <p class="big-stat-sub" style="margin-top: 6px;">Pure ONNX FP16 (T4, BS=1, N=500): 5.32 ms p50 · 5.60 ms p95 · 5.88 ms p99<br />Full Local Proxy (HTTP + Tokenization + SQLite): 8.11 ms p50 · 8.86 ms p95 · 9.06 ms p99</p>
+              <p class="big-stat-sub" style="margin-top: 6px;">Pure FP32 ONNX (T4, BS=1): 5.32 ms p50 · 5.60 ms p95 · 5.88 ms p99<br />Full Proxy: 8.11 ms p50 · 128K deep_scan (2× T4): 0 NaNs · 0 FP (128→128K)</p>
             </div>
             <div class="bento-visual">
               <div class="prob-row">
@@ -496,7 +553,7 @@ resp = client.chat.completions.create(
                 <li>Unlimited requests inside your own VPC</li>
               </ul>
             </div>
-            <button type="button" class="btn btn-ghost plan-cta" data-copy="pip install vayu-ai-router">Install via PyPI</button>
+            <button type="button" class="btn btn-ghost plan-cta" data-copy='pip install "vayu-ai-router[cpu]==1.0.4"'>Install via PyPI</button>
           </div>
 
           <!-- Tier 2 -->
@@ -600,10 +657,14 @@ resp = client.chat.completions.create(
     <section class="section" style="padding-top: 0;">
       <div class="container">
         <div class="cta-banner">
-          <h2>Audit your LLM spend in 48 hours—without shipping a single prompt to a third party.</h2>
+          <h2>Seeing Real Savings? Let's Deploy It Together.</h2>
+          <p style="max-width: 680px; margin: 0.75rem auto 1.25rem; color: var(--text-muted, #64748b);">
+            If <code>vayu audit</code> shows meaningful monthly savings—or catches prompt injections slipping through your stack—reach out to deploy Vayu in your VPC (shadow mode first) or fine-tune on your domain edge cases.
+          </p>
           <div class="cta-cluster" style="margin-bottom: 0;">
-            <a href="mailto:akshayrawate@gmail.com?subject=Free%2048-hr%20Vayu%20Shadow%20Audit" class="btn btn-primary">Book Free 48-hr Shadow Audit</a>
-            <a href="https://github.com/devxa2602/vayu-ai-router" target="_blank" rel="noopener" class="btn btn-ghost">Star on GitHub →</a>
+            <a href="mailto:akshayrawate@gmail.com?subject=Vayu%20v1.0.4%20VPC%20Deployment" class="btn btn-primary">Email (akshayrawate@gmail.com)</a>
+            <a href="https://www.linkedin.com/in/akshay-rawate/" target="_blank" rel="noopener" class="btn btn-ghost">LinkedIn</a>
+            <a href="https://github.com/devxa2602/vayu-ai-router/issues" target="_blank" rel="noopener" class="btn btn-ghost">GitHub Issues →</a>
           </div>
         </div>
       </div>

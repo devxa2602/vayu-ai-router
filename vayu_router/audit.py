@@ -48,6 +48,7 @@ BUILTIN_PRICING_CATALOG: Dict[str, Dict[str, float]] = {
     "gpt-6-luna": {
         "input_cost_per_token": 0.10 / 1_000_000,
         "output_cost_per_token": 0.50 / 1_000_000,
+        "cache_read_input_token_cost": 0.01 / 1_000_000,
     },
     "claude-fable-5.2": {
         "input_cost_per_token": 8.00 / 1_000_000,
@@ -67,25 +68,30 @@ BUILTIN_PRICING_CATALOG: Dict[str, Dict[str, float]] = {
     "claude-haiku-5.5": {
         "input_cost_per_token": 0.10 / 1_000_000,
         "output_cost_per_token": 0.50 / 1_000_000,
-        "cache_read_input_token_cost": 0.10 / 1_000_000,
+        "cache_read_input_token_cost": 0.01 / 1_000_000,
         "input_cost_per_token_above_100k_tokens": 0.50 / 1_000_000,
         "output_cost_per_token_above_100k_tokens": 2.50 / 1_000_000,
+        "cache_read_input_token_cost_above_100k_tokens": 0.05 / 1_000_000,
     },
     "gemini-4-carbon": {
         "input_cost_per_token": 4.00 / 1_000_000,
         "output_cost_per_token": 20.00 / 1_000_000,
+        "cache_read_input_token_cost": 0.20 / 1_000_000,
     },
     "gemini-4-hydrogen": {
         "input_cost_per_token": 1.50 / 1_000_000,
         "output_cost_per_token": 7.50 / 1_000_000,
+        "cache_read_input_token_cost": 0.075 / 1_000_000,
     },
     "gemini-3.8-flash": {
         "input_cost_per_token": 0.75 / 1_000_000,
         "output_cost_per_token": 3.75 / 1_000_000,
+        "cache_read_input_token_cost": 0.075 / 1_000_000,
     },
     "gemini-3.5-flash-lite": {
         "input_cost_per_token": 0.30 / 1_000_000,
         "output_cost_per_token": 2.50 / 1_000_000,
+        "cache_read_input_token_cost": 0.03 / 1_000_000,
     },
     "local": {
         "input_cost_per_token": 0.0,
