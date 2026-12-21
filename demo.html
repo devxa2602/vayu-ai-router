@@ -1244,7 +1244,6 @@
       try {
         statusMsg.textContent = "Loading ModernBERT tokenizer...";
         tokenizer = await AutoTokenizer.from_pretrained(REPO_ID);
-        tokenizer.model_max_length = 1_000_000;
 
         const modelBytes = await fetchWithProgress(MODEL_URL);
         statusMsg.textContent = "Compiling FP32 ONNX session (trying WebGPU, falling back to WASM)...";
