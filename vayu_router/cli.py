@@ -141,9 +141,60 @@ def _cmd_report(args: argparse.Namespace) -> None:
     console.print()
 
 
+def _cmd_audit(args: argparse.Namespace) -> None:
+    """Run offline ROI & security audit on a JSONL or JSONL.GZ log file."""
+    import json
+
+    from rich.console import Console
+
+    from vayu_router.audit import render_audit_markdown, render_audit_report, run_audit
+    from vayu_router.config import TierConfig, load_config
+
+    cfg = load_config(args.config)
+    if args.mode is not None:
+        cfg.long_context.mode = args.mode
+    if args.guardrail_threshold is not None:
+        cfg.router.guardrail_threshold = float(args.guardrail_threshold)
+        cfg.long_context.guardrail_threshold = float(args.guardrail_threshold)
+    if args.guardrail_mode is not None:
+        cfg.router.guardrail_mode = args.guardrail_mode
+    if args.slm_model is not None:
+        tier0 = cfg.tiers.get(0, TierConfig())
+        cfg.tiers[0] = TierConfig(model=args.slm_model, base_url=tier0.base_url, api_key_env=tier0.api_key_env)
+    if args.mid_model is not None:
+        tier1 = cfg.tiers.get(1, TierConfig())
+        cfg.tiers[1] = TierConfig(model=args.mid_model, base_url=tier1.base_url, api_key_env=tier1.api_key_env)
+    if args.frontier_model is not None:
+        tier2 = cfg.tiers.get(2, TierConfig())
+        cfg.tiers[2] = TierConfig(model=args.frontier_model, base_url=tier2.base_url, api_key_env=tier2.api_key_env)
+
+    report = run_audit(
+        args.input,
+        config=cfg,
+        cost_map_path=args.cost_map,
+        include_samples=args.include_samples,
+        days_override=args.days,
+    )
+    render_audit_report(report, console=Console())
+
+    if args.output:
+        out_path = Path(args.output)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(out_path, "w", encoding="utf-8") as fh:
+            json.dump(report.to_dict(), fh, indent=2)
+
+    if args.markdown_out:
+        md_path = Path(args.markdown_out)
+        md_path.parent.mkdir(parents=True, exist_ok=True)
+        md_path.write_text(render_audit_markdown(report), encoding="utf-8")
+
+    if args.fail_on_injection and (report.blocked_requests > 0 or report.flagged_requests > 0):
+        sys.exit(2)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
-        prog="vayu-router",
+        prog="vayu",
         description="Vayu AI Router \u2014 Sub-6ms LLM routing gateway with prompt-injection defense.",
     )
     sub = parser.add_subparsers(dest="command")
@@ -167,6 +218,23 @@ def main() -> None:
         help="Path to telemetry DB",
     )
 
+    # audit
+    p_audit = sub.add_parser("audit", help="Run offline ROI & security audit on JSONL(.gz) logs")
+    p_audit.add_argument("input", help="Path to input .jsonl or .jsonl.gz log file")
+    p_audit.add_argument("--config", default=None, help="Path to vayu_config.yaml")
+    p_audit.add_argument("--cost-map", default=None, help="Path to LiteLLM JSON pricing map")
+    p_audit.add_argument("--slm-model", default=None, help="Override Tier 0 (SLM) model name for cost simulation")
+    p_audit.add_argument("--mid-model", default=None, help="Override Tier 1 (Mid) model name for cost simulation")
+    p_audit.add_argument("--frontier-model", default=None, help="Override Tier 2 (Frontier) model name for cost simulation")
+    p_audit.add_argument("--mode", choices=["deep_scan", "head_tail"], default=None, help="Long-context mode override")
+    p_audit.add_argument("--guardrail-threshold", type=float, default=None, help="Guardrail threshold override")
+    p_audit.add_argument("--guardrail-mode", choices=["block", "flag"], default=None, help="Guardrail mode override")
+    p_audit.add_argument("--output", default=None, help="Path to write JSON audit report")
+    p_audit.add_argument("--markdown-out", default=None, help="Path to write Markdown ROI report")
+    p_audit.add_argument("--include-samples", action="store_true", help="Include truncated prompt excerpts in JSON report")
+    p_audit.add_argument("--fail-on-injection", action="store_true", help="Exit with code 2 if injections are detected")
+    p_audit.add_argument("--days", type=float, default=None, help="Override time span in days for 30-day projection")
+
     args = parser.parse_args()
 
     if args.command is None:
@@ -179,6 +247,8 @@ def main() -> None:
         _cmd_serve(args)
     elif args.command == "report":
         _cmd_report(args)
+    elif args.command == "audit":
+        _cmd_audit(args)
 
 
 if __name__ == "__main__":

@@ -36,6 +36,42 @@ Production LLM gateways usually force a bad trade-off:
 
 ---
 
+## Audit Your Own LLM Spend First (100% Offline, Zero Egress)
+
+Don't take synthetic benchmarks at face value—test Vayu on your own historical OpenAI or Anthropic logs in 5 minutes without sending a single prompt outside your machine or VPC.
+
+```bash
+# 1. Install (use [gpu] on CUDA machines or [cpu] on laptops/CI)
+pip install "vayu-ai-router[gpu]==1.0.4"
+
+# 2. Run offline ROI & prompt-injection audit on your past 7 days of JSONL logs
+vayu audit ./prod_logs_7d.jsonl.gz \
+  --slm-model gpt-6-luna \
+  --mid-model gpt-6.2-sol \
+  --frontier-model claude-opus-5.5 \
+  --markdown-out vayu_roi_report.md
+```
+
+- **Zero Data Egress:** Runs completely offline against local ONNX weights; prompt text is SHA-256 redacted in all reports by default.
+- **Honest Accounting:** Separates pure routing savings from guardrail-block savings, never clamps upgraded rows to $0, and normalizes savings per $10K/mo spend so even a 500-row sample shows real budget impact.
+- **Measured on Public Proxy Workloads (2× NVIDIA T4 FP32):**
+  - SaaS Support (Bitext): **93.1% routing savings** ($9,310 saved per $10K/mo) at 6.3 ms p50 latency
+  - Dev Copilot (Python): **48.3% allowed-only routing savings** ($4,830 saved per $10K/mo; 53.6% incl. blocks) at 7.0 ms p50 latency
+  - General Chat + RAG (WildChat): **47.0% allowed-only routing savings** ($4,700 saved per $10K/mo) at 10.1 ms p50 (187.3 ms p99 up to 30 chunks)
+- **Guardrail Tuning Tip:** Use the default `deep_scan` threshold (`0.80`) for enterprise RAG/agents, or set `--guardrail-threshold 0.95` / `guardrail_mode: flag` for open-ended consumer chat.
+
+### Seeing Real Savings? Let's Deploy It Together
+
+If `vayu audit` shows over **$1,000/mo** in projected savings on your traffic—or catches prompt injections slipping through your current stack—reach out. I help teams:
+
+- Deploy Vayu inside their AWS/GCP/on-prem VPC with zero downtime (shadow mode first)
+- Fine-tune the 149M routing & guardrail heads on your domain-specific edge cases
+- Set up enterprise controls (per-team budgets, audit trails, custom SLAs)
+
+**Contact:** [Email](mailto:akshayrawate@gmail.com) · [LinkedIn](https://www.linkedin.com/in/akshay-rawate/) · [GitHub Issues / Discussions](https://github.com/devxa2602/vayu-ai-router/issues)
+
+---
+
 ## Benchmarks
 
 Evaluated on an **NVIDIA T4 GPU** (ONNX Runtime FP16, `batch_size=1`):
@@ -52,7 +88,7 @@ Evaluated on an **NVIDIA T4 GPU** (ONNX Runtime FP16, `batch_size=1`):
 ![Vayu AI Router T4 Throughput Benchmark](assets/t4_benchmark.gif)
 ### Real-World Traffic Benchmark (1,000 Prompts)
 
-Evaluated on **950 standalone first-turn user prompts** (`OpenAssistant/oasst1`) + **50 real prompt injections** (`deepset/prompt-injections`) on an NVIDIA T4 GPU (ONNX FP16, `BS=1`, `v1.0.3` defaults):
+Evaluated on **950 standalone first-turn user prompts** (`OpenAssistant/oasst1`) + **50 real prompt injections** (`deepset/prompt-injections`) on an NVIDIA T4 GPU (ONNX FP16, `BS=1`, `v1.0.4` defaults):
 
 ![Vayu AI Router 1,000-Prompt Benchmark](assets/vayu_1k_benchmark.png)
 
@@ -64,7 +100,7 @@ Evaluated on **950 standalone first-turn user prompts** (`OpenAssistant/oasst1`)
 Reproduce it yourself: [`notebooks/vayu_1k_traffic_benchmark.ipynb`](notebooks/vayu_1k_traffic_benchmark.ipynb)
 *Reproducible Kaggle T4 run (`N=500`, `BS=1`) — see [`notebooks/aegis_t4_benchmark.ipynb`](notebooks/aegis_t4_benchmark.ipynb)*
 
-### Long-Context Scaling Benchmark (`v1.0.3`)
+### Long-Context Scaling Benchmark (`v1.0.4`)
 
 Verified on **2× NVIDIA T4 GPUs** (ONNX FP32, `chunk_size=128`, `chunk_overlap=16`, `max_batch_size=32`, `guardrail_threshold=0.80`, right-aligned final chunk):
 
@@ -86,15 +122,18 @@ Verified on **2× NVIDIA T4 GPUs** (ONNX FP32, `chunk_size=128`, `chunk_overlap=
 ### 1. Install
 
 ```bash
-pip install vayu-ai-router
+# GPU acceleration (CUDA — do NOT install CPU onnxruntime alongside it)
+pip install "vayu-ai-router[gpu]==1.0.4"
+
+# CPU-only
+pip install "vayu-ai-router[cpu]==1.0.4"
 
 # Or install directly from GitHub / development
 pip install git+https://github.com/devxa2602/vayu-ai-router.git
-pip install -e .
-
-# Optional: GPU acceleration
-pip install "vayu-ai-router[gpu]"
+pip install -e ".[cpu]"
 ```
+
+> **Guardrail threshold tuning:** Vayu uses `0.90` on single-chunk prompts and `0.80` on multi-chunk `deep_scan` prompts by default—calibrated for **enterprise RAG and agent workloads** with zero blind spots. For **open-ended consumer chat**, raise `--guardrail-threshold 0.95` (or `0.95+`) or start in `guardrail_mode: "flag"` to minimize false positives.
 
 ### 2. Initialize Config
 
@@ -163,6 +202,22 @@ curl http://localhost:8000/v1/roi?days=7
 ```
 
 Both return: total requests, blocked injections, fail-safe escalations, p50/p95/p99 Vayu latency, actual spend vs. all-frontier counterfactual, net savings ($ and %), breakdown by tier & tool, and count of UNPRICED requests.
+
+### 5. Offline ROI & Security Audit (`vayu audit`)
+
+Audit historical `.jsonl` or `.jsonl.gz` logs (flat, OpenAI Chat Completions, Anthropic Messages, or raw-text schemas) 100% locally with **zero data egress**:
+
+```bash
+vayu audit requests.jsonl.gz --cost-map model_prices.json --output audit_report.json
+```
+
+Key flags:
+- `--cost-map <path.json>`: LiteLLM-compatible pricing map (supports tiered `above_100k_tokens` / `above_200k_tokens` rates).
+- `--mode {deep_scan,head_tail}`: Override long-context scanning mode.
+- `--guardrail-threshold <float>`: Override guardrail threshold (e.g. `0.80` for enterprise RAG/agents, `0.95` for open consumer chat).
+- `--guardrail-mode {block,flag}`: Switch between blocking and flag-only simulation.
+- `--include-samples`: Include truncated prompt excerpts in the JSON report (default redacts to SHA-256 prefix only).
+- `--fail-on-injection`: Exit with code `2` if any prompt injection is detected (CI/CD gate).
 
 ---
 

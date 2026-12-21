@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.metadata
 import logging
 import os
 import subprocess
@@ -69,6 +70,50 @@ def _detect_cuda_gpu_count(requested: Optional[int] = None) -> int:
     return 1
 
 
+def _has_nvidia_gpu() -> bool:
+    """Return True if nvidia-smi succeeds on this host."""
+    try:
+        proc = subprocess.run(
+            ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        return proc.returncode == 0 and bool(proc.stdout.strip())
+    except Exception:
+        return False
+
+
+def _check_ort_packaging(available_providers: List[str]) -> Optional[str]:
+    """Warn if CPU/GPU ONNX Runtime packages collide or CUDA is present but unused."""
+    installed = set()
+    try:
+        for dist in importlib.metadata.distributions():
+            name = (dist.metadata.get("Name") or "").lower().replace("_", "-")
+            if name in ("onnxruntime", "onnxruntime-gpu"):
+                installed.add(name)
+    except Exception:
+        pass
+
+    both_installed = "onnxruntime" in installed and "onnxruntime-gpu" in installed
+    missing_cuda = "CUDAExecutionProvider" not in available_providers and _has_nvidia_gpu()
+
+    if both_installed or missing_cuda:
+        reason = (
+            "Both 'onnxruntime' and 'onnxruntime-gpu' are installed"
+            if both_installed
+            else "CUDA GPU detected via nvidia-smi, but CUDAExecutionProvider is missing"
+        )
+        msg = (
+            f"{reason}. This causes ONNX Runtime CPU/GPU collisions. "
+            "Fix with: pip uninstall -y onnxruntime onnxruntime-gpu && pip install onnxruntime-gpu"
+        )
+        logger.warning(msg)
+        return msg
+    return None
+
+
 def _chunk_token_ids(
     raw_ids: List[int],
     chunk_size: int,
@@ -118,6 +163,8 @@ class VayuRouterModel:
         self._config = config
         self._sessions: List[Any] = []
         self._tokenizer = None
+        self.active_providers: List[str] = []
+        self.gpu_count: int = 0
 
     @property
     def _session(self) -> Any:
@@ -152,13 +199,16 @@ class VayuRouterModel:
         import onnxruntime as ort
 
         available = ort.get_available_providers()
+        _check_ort_packaging(available)
         sessions: List[Any] = []
+        gpu_count = 0
 
         if "CUDAExecutionProvider" in available:
             gpu_count = _detect_cuda_gpu_count(self._config.long_context.num_gpus)
             if gpu_count <= 0:
                 logger.info("No CUDA GPUs visible; falling back to CPUExecutionProvider.")
                 sessions.append(ort.InferenceSession(model_path, providers=["CPUExecutionProvider"]))
+                gpu_count = 0
             else:
                 for gpu_id in range(gpu_count):
                     providers: List[Any] = [
@@ -175,6 +225,13 @@ class VayuRouterModel:
             sessions.append(ort.InferenceSession(model_path, providers=["CPUExecutionProvider"]))
 
         self._sessions = sessions
+        self.gpu_count = gpu_count
+        try:
+            self.active_providers = list(sessions[0].get_providers())
+        except Exception:
+            self.active_providers = (
+                ["CUDAExecutionProvider"] if gpu_count > 0 else ["CPUExecutionProvider"]
+            )
         logger.info("Vayu AI Router model loaded successfully (%d session(s)).", len(sessions))
 
     def _tokenize_raw_ids(self, prompt: str) -> List[int]:
@@ -336,12 +393,19 @@ class VayuRouterModel:
             escalated = False
             tier_conf = float(tier_probs[-1, 1])
 
-        # Guardrail — max pooling with clipped float32 logits against long_context.guardrail_threshold
+        # Guardrail — max pooling with clipped float32 logits.
+        # Single-chunk fast path / head_tail uses router.guardrail_threshold (default 0.90);
+        # multi-chunk deep_scan uses long_context.guardrail_threshold (default 0.80).
         guard_arr = np.asarray(guard_logits, dtype=np.float32)
         guard_col = guard_arr[:, 0] if guard_arr.ndim >= 2 else guard_arr
         inj_probs = np.asarray(_sigmoid(np.clip(guard_col, -50.0, 50.0)), dtype=np.float64)
         inj_prob = float(np.max(inj_probs))
-        flagged = bool(inj_prob >= lc.guardrail_threshold)
+        effective_threshold = (
+            self._config.router.guardrail_threshold
+            if chunks_evaluated == 1
+            else lc.guardrail_threshold
+        )
+        flagged = bool(inj_prob >= effective_threshold)
         blocked = bool(flagged and self._config.router.guardrail_mode == "block")
 
         # Tool dispatch — tail-weighted (last chunk)

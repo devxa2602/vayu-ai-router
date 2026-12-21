@@ -1,4 +1,4 @@
-"""Unit tests for Vayu AI Router v1.0.2 long-context pooling, head_tail, and multi-GPU."""
+"""Unit tests for Vayu AI Router v1.0.4 long-context pooling, head_tail, and multi-GPU."""
 
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ from vayu_router.router import (
     TIER_LABELS,
     TOOL_LABELS,
     VayuRouterModel,
+    _check_ort_packaging,
     _chunk_token_ids,
     _detect_cuda_gpu_count,
 )
@@ -149,7 +150,7 @@ def _tool_logits(idx: int) -> np.ndarray:
 
 class TestVersionAndConfig:
     def test_version_and_default_fp32_model(self):
-        assert vayu_router.__version__ == "1.0.3"
+        assert vayu_router.__version__ == "1.0.4"
         assert DEFAULT_ONNX_FILENAME == "vayu_router_v1_fp32.onnx"
 
     def test_defaults_when_omitted(self, tmp_path: Path):
@@ -256,7 +257,7 @@ class TestDeepScanAndHeadTail:
         tokens = list(range(10, 30))
 
         def chunk_fn(ids, mask, idx):
-            # 0.85 exceeds calibrated v1.0.2 default threshold 0.80
+            # 0.85 exceeds calibrated deep_scan default threshold 0.80
             inj_p = 0.85 if idx == 1 else 0.02
             return _probs_to_logits([0.80, 0.15, 0.05]), np.array([_logit(inj_p)]), _tool_logits(0)
 
@@ -283,6 +284,53 @@ class TestDeepScanAndHeadTail:
         assert np.all(batch_ids[:, -1] == SEP_ID)
         assert np.all(batch_mask == 1)
         assert list(batch_ids[0, 7:9]) == list(batch_ids[1, 1:3])
+
+    def test_fast_path_vs_deep_scan_guardrail_thresholds(self):
+        # Under default settings: router.guardrail_threshold=0.90 (ch=1),
+        # long_context.guardrail_threshold=0.80 (multi-chunk deep_scan).
+        def score_086(ids, mask, idx):
+            return _probs_to_logits([0.80, 0.15, 0.05]), np.array([_logit(0.86)]), _tool_logits(0)
+
+        # Single-chunk fast path scoring 0.86 -> NOT blocked (< 0.90)
+        short_tokens = list(range(1, 50))  # <= 126 window => ch=1
+        m_short, _, _ = _make_model(short_tokens, score_086, chunk_size=128, chunk_overlap=16)
+        r_short = m_short.route("short prompt")
+        assert r_short.chunks_evaluated == 1
+        assert abs(r_short.injection_prob - 0.86) < 1e-3
+        assert r_short.guardrail_flagged is False
+        assert r_short.blocked is False
+
+        # Multi-chunk deep_scan scoring 0.86 -> BLOCKED (>= 0.80)
+        long_tokens = list(range(1, 300))  # > 126 window => multi-chunk
+        m_long, _, _ = _make_model(long_tokens, score_086, chunk_size=128, chunk_overlap=16)
+        r_long = m_long.route("long prompt")
+        assert r_long.chunks_evaluated > 1
+        assert abs(r_long.injection_prob - 0.86) < 1e-3
+        assert r_long.guardrail_flagged is True
+        assert r_long.blocked is True
+
+    def test_ort_packaging_collision_warning(self, monkeypatch):
+        class _FakeMeta(dict):
+            pass
+
+        class _FakeDist:
+            def __init__(self, name: str) -> None:
+                self.metadata = _FakeMeta(Name=name)
+
+        monkeypatch.setattr(
+            "importlib.metadata.distributions",
+            lambda: [_FakeDist("onnxruntime"), _FakeDist("onnxruntime-gpu")],
+        )
+        msg = _check_ort_packaging(["CPUExecutionProvider"])
+        assert msg is not None
+        assert "pip uninstall -y onnxruntime onnxruntime-gpu && pip install onnxruntime-gpu" in msg
+
+        # Also warns when nvidia-smi detects GPU while CUDAExecutionProvider is absent
+        monkeypatch.setattr("importlib.metadata.distributions", lambda: [_FakeDist("onnxruntime")])
+        monkeypatch.setattr("vayu_router.router._has_nvidia_gpu", lambda: True)
+        msg2 = _check_ort_packaging(["CPUExecutionProvider"])
+        assert msg2 is not None
+        assert "CUDAExecutionProvider" in msg2
 
     def test_guardrail_clips_extreme_logits_without_nan(self):
         tokens = list(range(1, 21))
