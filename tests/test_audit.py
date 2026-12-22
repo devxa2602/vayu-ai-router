@@ -156,6 +156,115 @@ class TestLogParsing:
     def test_parse_blank_line_returns_none(self):
         assert parse_log_line("   \n") is None
 
+    def test_parse_bedrock_json_gz_anthropic_titan_llama(self, tmp_path: Path):
+        records_in = [
+            {
+                "timestamp": "2026-12-20T10:00:00Z",
+                "modelId": "anthropic.claude-opus-5.5",
+                "input": {
+                    "inputTokenCount": 1200,
+                    "inputBodyJson": {
+                        "system": "Be concise.",
+                        "messages": [{"role": "user", "content": [{"type": "text", "text": "Summarize Q4."}]}],
+                    },
+                },
+                "output": {"outputTokenCount": 300},
+            },
+            {
+                "modelId": "amazon.titan-text-express-v1",
+                "input": {"inputTokenCount": 400, "inputBodyJson": {"inputText": "Titan hello"}},
+                "output": {"outputTokenCount": 80},
+            },
+            {
+                "modelId": "meta.llama3-70b-instruct",
+                "input": {"inputTokenCount": 500, "inputBodyJson": json.dumps({"prompt": "Llama hello"})},
+                "output": {"outputTokenCount": 120},
+            },
+        ]
+        path = tmp_path / "bedrock_logs.json.gz"
+        with gzip.open(path, "wt", encoding="utf-8") as fh:
+            json.dump({"records": records_in}, fh)
+
+        recs, skipped = load_audit_records(path)
+        assert skipped == 0
+        assert len(recs) == 3
+        assert all(r.schema == "bedrock" for r in recs)
+        assert "Be concise." in recs[0].prompt and "Summarize Q4." in recs[0].prompt
+        assert (recs[0].input_tokens, recs[0].output_tokens) == (1200, 300)
+        assert recs[1].prompt == "Titan hello"
+        assert (recs[1].input_tokens, recs[1].output_tokens) == (400, 80)
+        assert recs[2].prompt == "Llama hello"
+        assert (recs[2].input_tokens, recs[2].output_tokens) == (500, 120)
+
+    def test_parse_portkey_langfuse_helicone_litellm_and_txt(self, tmp_path: Path):
+        portkey_rec = parse_log_line(json.dumps({
+            "ai_model": "gpt-6.2-sol",
+            "request": {"messages": [{"role": "user", "content": "portkey query"}]},
+            "prompt_tokens": 900,
+            "completion_tokens": 180,
+            "cost": 0.0036,
+        }))
+        assert portkey_rec is not None and portkey_rec.schema == "portkey"
+        assert portkey_rec.model == "gpt-6.2-sol"
+        assert portkey_rec.prompt == "portkey query"
+        assert (portkey_rec.input_tokens, portkey_rec.output_tokens) == (900, 180)
+        assert portkey_rec.explicit_cost_usd == 0.0036
+
+        lf_str = parse_log_line(json.dumps({
+            "input": "langfuse string prompt",
+            "model": "claude-opus-5.5",
+            "usage": {"input": 700, "output": 140},
+            "calculatedTotalCost": 0.0056,
+        }))
+        lf_obj = parse_log_line(json.dumps({
+            "input": {"messages": [{"role": "user", "content": "langfuse obj msg"}]},
+            "model": "claude-sonnet-5.5",
+            "usage": {"promptTokens": 600, "completionTokens": 120},
+            "totalCost": 0.0024,
+        }))
+        lf_list = parse_log_line(json.dumps({
+            "input": [{"role": "user", "content": "langfuse list msg"}],
+            "model": "gpt-6-luna",
+            "usage": {"promptTokens": 300, "completionTokens": 60},
+        }))
+        assert lf_str is not None and lf_str.schema == "langfuse" and lf_str.explicit_cost_usd == 0.0056
+        assert lf_obj is not None and lf_obj.prompt == "langfuse obj msg" and lf_obj.input_tokens == 600
+        assert lf_list is not None and lf_list.prompt == "langfuse list msg" and lf_list.output_tokens == 60
+
+        heli = parse_log_line(json.dumps({
+            "request_body": {"prompt": "helicone prompt"},
+            "model": "gpt-6.2-sol",
+            "prompt_tokens": 500,
+            "completion_tokens": 100,
+            "cost_usd": 0.002,
+        }))
+        assert heli is not None and heli.schema == "helicone" and heli.explicit_cost_usd == 0.002
+
+        litellm = parse_log_line(json.dumps({
+            "model": "claude-opus-5.5",
+            "messages": [{"role": "user", "content": "litellm proxy"}],
+            "usage": {"prompt_tokens": 1000, "completion_tokens": 200},
+            "response_cost": 0.008,
+        }))
+        assert litellm is not None and litellm.explicit_cost_usd == 0.008
+
+        # Plain-text .txt file with --baseline-model fallback
+        txt_path = tmp_path / "prompts.txt"
+        txt_path.write_text("How do I reset my password?\n\nWrite a SQL query.\n", encoding="utf-8")
+        recs, skipped = load_audit_records(txt_path)
+        assert skipped == 0 and len(recs) == 2
+        assert all(r.schema == "raw_text" and r.output_tokens == 250 for r in recs)
+
+        cfg = _cfg()
+        report = run_audit(
+            txt_path,
+            config=cfg,
+            baseline_model="claude-opus-5.5",
+            model=_StubRouterModel([_res(0), _res(0)]),
+        )
+        assert report.allowed_baseline_cost_usd > report.allowed_vayu_cost_usd
+        assert report.allowed_only_savings_pct > 90.0
+
 
 # ── Tiered pricing & --cost-map tests ────────────────────────────────────────
 

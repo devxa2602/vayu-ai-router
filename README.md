@@ -38,19 +38,22 @@ Production LLM gateways usually force a bad trade-off:
 
 ## Audit Your Own LLM Spend First (100% Offline, Zero Egress)
 
-Don't take synthetic benchmarks at face value—test Vayu on your own historical OpenAI or Anthropic logs in 5 minutes without sending a single prompt outside your machine or VPC.
+Don't take synthetic benchmarks at face value—evaluate Vayu locally in 5 minutes without sending a single prompt outside your machine or VPC:
 
-```bash
-# 1. Install (use [gpu] on CUDA machines or [cpu] on laptops/CI)
-pip install "vayu-ai-router[gpu]==1.0.4"
+1. **Browser Playground & Auditor (No Install):** Test live prompts, paste plain-text prompts (one per line), click our 3 built-in benchmark datasets (`SaaS Support`, `Dev Copilot`, `General Chat + RAG`), or drop existing `.jsonl` / `.json.gz` / `.jsonl.gz` exports (**AWS Bedrock S3 `ModelInvocationLog`**, **Langfuse**, **Portkey**, **Helicone**, **LiteLLM**, or internal proxy dumps) at [demo.html#audit](https://devxa2602.github.io/vayu-ai-router/demo.html#audit) with **0 bytes leaving your browser**.
+2. **Offline CLI (`vayu audit`):** Run locally against existing S3/Bedrock `.json.gz`, observability, proxy JSONL, or plain-text `.txt` dumps:
+   ```bash
+   # 1. Install (use [gpu] on CUDA machines or [cpu] on laptops/CI)
+   pip install "vayu-ai-router[gpu]==1.0.4"
 
-# 2. Run offline ROI & prompt-injection audit on your past 7 days of JSONL logs
-vayu audit ./prod_logs_7d.jsonl.gz \
-  --slm-model gpt-6-luna \
-  --mid-model gpt-6.2-sol \
-  --frontier-model claude-opus-5.5 \
-  --markdown-out vayu_roi_report.md
-```
+   # 2. Run offline ROI & prompt-injection audit on your logs
+   vayu audit ./prod_logs_7d.jsonl.gz \
+     --slm-model gpt-6-luna \
+     --mid-model gpt-6.2-sol \
+     --frontier-model claude-opus-5.5 \
+     --markdown-out vayu_roi_report.md
+   ```
+3. **Shadow Mode (`vayu-router serve`):** Calling OpenAI or Anthropic directly without stored prompt logs? Run `vayu-router serve` in Shadow Mode for 48 hours (zero impact on production responses), then run `vayu-router report`.
 
 - **Zero Data Egress:** Runs completely offline against local ONNX weights; prompt text is SHA-256 redacted in all reports by default.
 - **Honest Accounting:** Separates pure routing savings from guardrail-block savings, never clamps upgraded rows to $0, and normalizes savings per $10K/mo spend so even a 500-row sample shows real budget impact.

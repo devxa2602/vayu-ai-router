@@ -40,20 +40,20 @@ router:
 
 telemetry:
   db_path: "vayu_telemetry.db"
-  frontier_baseline_model: "gpt-4o"
+  frontier_baseline_model: "claude-opus-5.5"
 
 tiers:
   0:
-    model: "gpt-4o-mini"
+    model: "gpt-6-luna"
     base_url: "https://api.openai.com/v1/chat/completions"
     api_key_env: "OPENAI_API_KEY"
   1:
-    model: "gpt-4.1-mini"
+    model: "gpt-6.2-sol"
     base_url: "https://api.openai.com/v1/chat/completions"
     api_key_env: "OPENAI_API_KEY"
   2:
-    model: "gpt-4o"
-    base_url: "https://api.openai.com/v1/chat/completions"
+    model: "claude-opus-5.5"
+    base_url: "https://api.openai.com/v1/chat/completions"  # Or your OpenAI-compatible gateway URL
     api_key_env: "OPENAI_API_KEY"
 
 pricing:
@@ -172,6 +172,7 @@ def _cmd_audit(args: argparse.Namespace) -> None:
         args.input,
         config=cfg,
         cost_map_path=args.cost_map,
+        baseline_model=args.baseline_model,
         include_samples=args.include_samples,
         days_override=args.days,
     )
@@ -220,9 +221,10 @@ def main() -> None:
 
     # audit
     p_audit = sub.add_parser("audit", help="Run offline ROI & security audit on JSONL(.gz) logs")
-    p_audit.add_argument("input", help="Path to input .jsonl or .jsonl.gz log file")
+    p_audit.add_argument("input", help="Path to input .jsonl, .jsonl.gz, .json, .json.gz, or .txt log file")
     p_audit.add_argument("--config", default=None, help="Path to vayu_config.yaml")
     p_audit.add_argument("--cost-map", default=None, help="Path to LiteLLM JSON pricing map")
+    p_audit.add_argument("--baseline-model", default=None, help="Fallback baseline model name for plain-text logs or rows missing model")
     p_audit.add_argument("--slm-model", default=None, help="Override Tier 0 (SLM) model name for cost simulation")
     p_audit.add_argument("--mid-model", default=None, help="Override Tier 1 (Mid) model name for cost simulation")
     p_audit.add_argument("--frontier-model", default=None, help="Override Tier 2 (Frontier) model name for cost simulation")

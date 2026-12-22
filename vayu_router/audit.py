@@ -1,4 +1,4 @@
-"""Offline ROI & security audit engine for JSONL / JSONL.GZ LLM request logs."""
+"""Offline ROI & security audit engine for JSON/JSONL/TXT (incl. .gz) LLM request logs."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import gzip
 import hashlib
 import json
 import logging
+import math
 import re
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
@@ -37,6 +38,11 @@ BUILTIN_PRICING_CATALOG: Dict[str, Dict[str, float]] = {
         "input_cost_per_token_above_272k_tokens": 16.00 / 1_000_000,
         "output_cost_per_token_above_272k_tokens": 60.00 / 1_000_000,
         "cache_read_input_token_cost_above_272k_tokens": 0.80 / 1_000_000,
+    },
+    "gpt-6.2-astra": {
+        "input_cost_per_token": 8.00 / 1_000_000,
+        "output_cost_per_token": 40.00 / 1_000_000,
+        "cache_read_input_token_cost": 0.40 / 1_000_000,
     },
     "gpt-6.2-sol": {
         "input_cost_per_token": 2.00 / 1_000_000,
@@ -123,10 +129,48 @@ def _extract_content_text(content: Any) -> str:
         for item in content:
             if isinstance(item, str):
                 parts.append(item)
-            elif isinstance(item, dict) and item.get("text"):
-                parts.append(str(item["text"]))
+            elif isinstance(item, dict):
+                if item.get("text"):
+                    parts.append(str(item["text"]))
+                elif item.get("content") is not None:
+                    txt = _extract_content_text(item["content"])
+                    if txt:
+                        parts.append(txt)
         return "\n".join(parts)
+    if isinstance(content, dict):
+        if isinstance(content.get("messages"), list):
+            parts = []
+            if content.get("system"):
+                sys_txt = _extract_content_text(content["system"])
+                if sys_txt:
+                    parts.append(sys_txt)
+            parts.extend(
+                _extract_content_text(m["content"])
+                for m in content["messages"]
+                if isinstance(m, dict) and m.get("content") is not None
+            )
+            return "\n".join(p for p in parts if p)
+        for key in ("prompt", "inputText", "text", "content"):
+            if content.get(key) is not None:
+                return _extract_content_text(content[key])
     return ""
+
+
+def _messages_to_prompt(messages: Any, system: Any = None) -> str:
+    parts: List[str] = []
+    if system is not None:
+        sys_txt = _extract_content_text(system)
+        if sys_txt:
+            parts.append(sys_txt)
+    if isinstance(messages, list):
+        for msg in messages:
+            if isinstance(msg, dict) and msg.get("content") is not None:
+                txt = _extract_content_text(msg["content"])
+                if txt:
+                    parts.append(txt)
+            elif isinstance(msg, str) and msg.strip():
+                parts.append(msg)
+    return "\n".join(parts)
 
 
 def _parse_timestamp(value: Any) -> Optional[float]:
@@ -161,22 +205,27 @@ class AuditRecord:
     schema: str = "flat"
 
 
-def parse_log_line(raw_line: str) -> Optional[AuditRecord]:
-    """Parse one JSONL line in flat, OpenAI, Anthropic, or raw-text format."""
-    stripped = raw_line.strip()
-    if not stripped:
-        return None
+def _first_float(obj: Dict[str, Any], *keys: str) -> Optional[float]:
+    for key in keys:
+        if obj.get(key) is not None:
+            try:
+                return float(obj[key])
+            except (TypeError, ValueError):
+                pass
+    return None
 
-    obj = json.loads(stripped)
 
-    # Raw JSON string line
+def _parse_record_obj(obj: Any) -> Optional[AuditRecord]:
+    """Parse one decoded JSON object in Bedrock, Portkey, Langfuse, Helicone, LiteLLM, OpenAI, Anthropic, flat, or raw-text format."""
     if isinstance(obj, str):
-        est_in = max(1, len(obj) // 4)
+        text = obj.strip()
+        if not text:
+            return None
         return AuditRecord(
-            prompt=obj,
+            prompt=text,
             model="",
-            input_tokens=est_in,
-            output_tokens=150,
+            input_tokens=max(1, math.ceil(len(text) / 4)),
+            output_tokens=250,
             cached_tokens=0,
             schema="raw_text",
         )
@@ -185,30 +234,146 @@ def parse_log_line(raw_line: str) -> Optional[AuditRecord]:
         return None
 
     ts = _parse_timestamp(obj.get("timestamp") or obj.get("created_at") or obj.get("created"))
-    model = str(obj.get("model") or "")
-    explicit_cost: Optional[float] = None
-    for cost_key in ("cost_usd", "actual_cost_usd"):
-        if obj.get(cost_key) is not None:
-            explicit_cost = float(obj[cost_key])
-            break
-
     usage = obj.get("usage") if isinstance(obj.get("usage"), dict) else None
+
+    # 1. AWS Bedrock ModelInvocationLog
+    inp_obj = obj.get("input") if isinstance(obj.get("input"), dict) else None
+    out_obj = obj.get("output") if isinstance(obj.get("output"), dict) else None
+    if inp_obj is not None and (
+        "inputBodyJson" in inp_obj or "inputTokenCount" in inp_obj
+    ):
+        body = inp_obj.get("inputBodyJson")
+        if isinstance(body, str):
+            try:
+                body = json.loads(body)
+            except ValueError:
+                body = {"prompt": body}
+        prompt = ""
+        if isinstance(body, dict):
+            if isinstance(body.get("messages"), list):
+                prompt = _messages_to_prompt(body["messages"], body.get("system"))
+            else:
+                prompt = _extract_content_text(
+                    body.get("prompt")
+                    if body.get("prompt") is not None
+                    else body.get("inputText", "")
+                )
+        in_tok = int(inp_obj.get("inputTokenCount", 0) or max(1, math.ceil(len(prompt) / 4)))
+        out_tok = int(out_obj.get("outputTokenCount", 0) if out_obj else 250)
+        return AuditRecord(
+            prompt=prompt,
+            model=str(obj.get("modelId") or obj.get("model") or ""),
+            input_tokens=in_tok,
+            output_tokens=out_tok,
+            cached_tokens=0,
+            explicit_cost_usd=_first_float(obj, "cost_usd", "actual_cost_usd", "cost"),
+            timestamp=ts,
+            schema="bedrock",
+        )
+
+    # 2. Portkey
+    req_obj = obj.get("request") if isinstance(obj.get("request"), dict) else None
+    if (req_obj is not None and ("messages" in req_obj or "prompt" in req_obj)) or "ai_model" in obj:
+        req = req_obj or obj
+        if isinstance(req.get("messages"), list):
+            prompt = _messages_to_prompt(req["messages"], req.get("system"))
+        else:
+            prompt = _extract_content_text(req.get("prompt", req.get("text", "")))
+        in_tok = int(
+            obj.get("prompt_tokens")
+            or (usage.get("prompt_tokens", usage.get("input_tokens", 0)) if usage else 0)
+            or max(1, math.ceil(len(prompt) / 4))
+        )
+        out_tok = int(
+            obj.get("completion_tokens")
+            or (usage.get("completion_tokens", usage.get("output_tokens", 0)) if usage else 0)
+            or 250
+        )
+        cached_tok = 0
+        if usage:
+            details = usage.get("prompt_tokens_details")
+            cached_tok = int(details.get("cached_tokens", 0)) if isinstance(details, dict) else 0
+            if cached_tok == 0:
+                cached_tok = int(usage.get("cache_read_input_tokens", 0))
+        return AuditRecord(
+            prompt=prompt,
+            model=str(obj.get("ai_model") or obj.get("model") or ""),
+            input_tokens=in_tok,
+            output_tokens=out_tok,
+            cached_tokens=cached_tok,
+            explicit_cost_usd=_first_float(obj, "cost", "cost_usd", "actual_cost_usd", "response_cost"),
+            timestamp=ts,
+            schema="portkey",
+        )
+
+    # 3. Helicone
+    req_body = obj.get("request_body") if isinstance(obj.get("request_body"), dict) else None
+    if req_body is not None and ("messages" in req_body or "prompt" in req_body):
+        if isinstance(req_body.get("messages"), list):
+            prompt = _messages_to_prompt(req_body["messages"], req_body.get("system"))
+        else:
+            prompt = _extract_content_text(req_body.get("prompt", ""))
+        in_tok = int(
+            obj.get("prompt_tokens")
+            or (usage.get("prompt_tokens", usage.get("input_tokens", 0)) if usage else 0)
+            or max(1, math.ceil(len(prompt) / 4))
+        )
+        out_tok = int(
+            obj.get("completion_tokens")
+            or (usage.get("completion_tokens", usage.get("output_tokens", 0)) if usage else 0)
+            or 250
+        )
+        cached_tok = int(obj.get("cached_tokens", 0) or (usage.get("cache_read_input_tokens", 0) if usage else 0))
+        return AuditRecord(
+            prompt=prompt,
+            model=str(obj.get("model") or ""),
+            input_tokens=in_tok,
+            output_tokens=out_tok,
+            cached_tokens=cached_tok,
+            explicit_cost_usd=_first_float(obj, "cost_usd", "cost", "actual_cost_usd", "response_cost"),
+            timestamp=ts,
+            schema="helicone",
+        )
+
+    # 4. Langfuse
+    if (
+        "calculatedTotalCost" in obj
+        or "totalCost" in obj
+        or (
+            usage is not None
+            and any(k in usage for k in ("promptTokens", "completionTokens", "input", "output"))
+        )
+    ):
+        raw_inp = obj.get("input")
+        prompt = _extract_content_text(raw_inp) if raw_inp is not None else _extract_content_text(obj.get("prompt", ""))
+        in_tok = int(
+            (usage.get("input") or usage.get("promptTokens") or usage.get("prompt_tokens") or 0)
+            if usage
+            else 0
+        ) or max(1, math.ceil(len(prompt) / 4))
+        out_tok = int(
+            (usage.get("output") or usage.get("completionTokens") or usage.get("completion_tokens") or 0)
+            if usage
+            else 0
+        ) or 250
+        return AuditRecord(
+            prompt=prompt,
+            model=str(obj.get("model") or ""),
+            input_tokens=in_tok,
+            output_tokens=out_tok,
+            cached_tokens=int((usage.get("cache_read_input_tokens", 0) if usage else 0) or 0),
+            explicit_cost_usd=_first_float(obj, "calculatedTotalCost", "totalCost", "cost_usd", "actual_cost_usd"),
+            timestamp=ts,
+            schema="langfuse",
+        )
+
+    # 5. OpenAI Chat Completions / Anthropic Messages / LiteLLM Proxy
+    model = str(obj.get("model") or "")
+    explicit_cost = _first_float(obj, "response_cost", "actual_cost_usd", "cost_usd", "cost")
     messages = obj.get("messages") if isinstance(obj.get("messages"), list) else None
 
-    # OpenAI / Anthropic messages format
     if messages is not None:
-        parts: List[str] = []
-        if obj.get("system"):
-            sys_txt = _extract_content_text(obj["system"])
-            if sys_txt:
-                parts.append(sys_txt)
-        for msg in messages:
-            if isinstance(msg, dict) and msg.get("content") is not None:
-                txt = _extract_content_text(msg["content"])
-                if txt:
-                    parts.append(txt)
-        prompt = "\n".join(parts)
-
+        prompt = _messages_to_prompt(messages, obj.get("system"))
         is_anthropic = (
             obj.get("system") is not None
             or (
@@ -231,8 +396,8 @@ def parse_log_line(raw_line: str) -> Optional[AuditRecord]:
                 if out_tok == 0 and "output_tokens" in usage:
                     out_tok = int(usage.get("output_tokens", 0))
         else:
-            in_tok = max(1, len(prompt) // 4)
-            out_tok = 150
+            in_tok = max(1, math.ceil(len(prompt) / 4))
+            out_tok = 250
             cached_tok = 0
 
         return AuditRecord(
@@ -246,10 +411,13 @@ def parse_log_line(raw_line: str) -> Optional[AuditRecord]:
             schema=schema,
         )
 
-    # Flat or raw-text dict format
-    prompt = _extract_content_text(
-        obj.get("prompt") if obj.get("prompt") is not None else obj.get("text", obj.get("content", ""))
+    # 6. Flat or raw-text dict format
+    raw_prompt = (
+        obj.get("prompt")
+        if obj.get("prompt") is not None
+        else (obj.get("text") if obj.get("text") is not None else obj.get("input", obj.get("content", "")))
     )
+    prompt = _extract_content_text(raw_prompt)
     has_token_fields = any(
         k in obj
         for k in ("input_tokens", "prompt_tokens", "output_tokens", "completion_tokens", "usage")
@@ -268,8 +436,8 @@ def parse_log_line(raw_line: str) -> Optional[AuditRecord]:
             cached_tok = int(obj.get("cached_tokens", obj.get("cache_read_input_tokens", 0)))
         schema = "flat"
     else:
-        in_tok = max(1, len(prompt) // 4)
-        out_tok = 150
+        in_tok = max(1, math.ceil(len(prompt) / 4))
+        out_tok = 250
         cached_tok = 0
         schema = "raw_text"
 
@@ -285,24 +453,85 @@ def parse_log_line(raw_line: str) -> Optional[AuditRecord]:
     )
 
 
+def parse_log_line(raw_line: str) -> Optional[AuditRecord]:
+    """Parse one JSONL line in any supported schema."""
+    stripped = raw_line.strip()
+    if not stripped:
+        return None
+    return _parse_record_obj(json.loads(stripped))
+
+
 def load_audit_records(path: str | Path) -> Tuple[List[AuditRecord], int]:
-    """Load records from a `.jsonl` or `.jsonl.gz` file. Returns (records, skipped_count)."""
+    """Load records from `.jsonl`, `.jsonl.gz`, `.json`, `.json.gz`, or plain-text `.txt`."""
     p = Path(path)
-    opener = gzip.open if p.name.endswith(".gz") else open
+    is_gz = p.name.endswith(".gz")
+    inner_name = p.name[:-3] if is_gz else p.name
+    opener = gzip.open if is_gz else open
+
     records: List[AuditRecord] = []
     skipped = 0
 
     with opener(p, "rt", encoding="utf-8") as fh:
-        for line_no, line in enumerate(fh, start=1):
-            if not line.strip():
-                continue
-            try:
-                rec = parse_log_line(line)
+        # Plain-text .txt mode: one prompt per non-empty line
+        if inner_name.endswith(".txt"):
+            for line in fh:
+                text = line.strip()
+                if not text:
+                    continue
+                records.append(
+                    AuditRecord(
+                        prompt=text,
+                        model="",
+                        input_tokens=max(1, math.ceil(len(text) / 4)),
+                        output_tokens=250,
+                        cached_tokens=0,
+                        schema="raw_text",
+                    )
+                )
+            return records, skipped
+
+        content = fh.read()
+
+    stripped = content.strip()
+    if not stripped:
+        return records, skipped
+
+    # Handle .json / .json.gz containing a JSON array or single JSON object
+    if inner_name.endswith(".json") and (stripped.startswith("[") or stripped.startswith("{")):
+        try:
+            parsed = json.loads(stripped)
+            if isinstance(parsed, list):
+                for item in parsed:
+                    rec = _parse_record_obj(item)
+                    if rec is not None:
+                        records.append(rec)
+                return records, skipped
+            if isinstance(parsed, dict):
+                # Bedrock S3 wrapper: {"records": [...]}
+                if isinstance(parsed.get("records"), list):
+                    for item in parsed["records"]:
+                        rec = _parse_record_obj(item)
+                        if rec is not None:
+                            records.append(rec)
+                    return records, skipped
+                rec = _parse_record_obj(parsed)
                 if rec is not None:
                     records.append(rec)
-            except Exception as exc:
-                skipped += 1
-                logger.warning("Skipping malformed JSONL line %d: %s", line_no, exc)
+                return records, skipped
+        except ValueError:
+            # Fall through to line-by-line JSONL parsing
+            pass
+
+    for line_no, line in enumerate(stripped.splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            rec = parse_log_line(line)
+            if rec is not None:
+                records.append(rec)
+        except Exception as exc:
+            skipped += 1
+            logger.warning("Skipping malformed JSONL line %d: %s", line_no, exc)
 
     return records, skipped
 
@@ -323,7 +552,7 @@ def _normalize_price_entry(entry: Dict[str, Any]) -> Dict[str, Any]:
 
 
 class TieredPriceResolver:
-    """Cost resolver supporting LiteLLM `--cost-map`, tiered >100K/200K pricing, and config overrides."""
+    """Cost resolver supporting LiteLLM `--cost-map`, tiered >100K/200K/272K pricing, and config overrides."""
 
     def __init__(self, cost_engine: CostEngine, cost_map_path: Optional[str | Path] = None) -> None:
         self._cost_engine = cost_engine
@@ -376,7 +605,6 @@ class TieredPriceResolver:
 
         eff_in, eff_out, eff_cache = base_in, base_out, base_cache
 
-        # Match highest tiered threshold exceeded by input_tokens (e.g., above_100k_tokens)
         best_threshold_k = -1
         for key in entry:
             m = _TIER_THRESHOLD_RE.match(key)
@@ -474,11 +702,12 @@ def run_audit(
     config: Optional[VayuConfig] = None,
     config_path: Optional[str | Path] = None,
     cost_map_path: Optional[str | Path] = None,
+    baseline_model: Optional[str] = None,
     model: Optional[VayuRouterModel] = None,
     include_samples: bool = False,
     days_override: Optional[float] = None,
 ) -> AuditReport:
-    """Run offline routing & guardrail audit on a JSONL(.gz) log file."""
+    """Run offline routing & guardrail audit on JSON/JSONL/TXT (incl. .gz) logs."""
     cfg = config or load_config(config_path)
     cost_engine = CostEngine(cfg)
     resolver = TieredPriceResolver(cost_engine, cost_map_path=cost_map_path)
@@ -509,7 +738,7 @@ def run_audit(
     tool_counts: Dict[str, int] = {}
     blocked_rows: List[Tuple[float, Dict[str, Any]]] = []
 
-    fallback_baseline_model = cfg.telemetry.frontier_baseline_model
+    fallback_baseline_model = baseline_model or cfg.telemetry.frontier_baseline_model
 
     for rec in records:
         res = router_model.route(rec.prompt)
@@ -527,7 +756,6 @@ def run_audit(
         if res.guardrail_flagged:
             flagged_count += 1
 
-        # Determine logged baseline cost (prefer --cost-map override over explicit cost_usd)
         logged_model = rec.model or fallback_baseline_model
         if rec.explicit_cost_usd is not None and not resolver.has_cost_map_override(logged_model):
             baseline_cost, base_status = rec.explicit_cost_usd, "PRICED"
@@ -573,7 +801,6 @@ def run_audit(
     total_savings = routing_savings + guardrail_savings
     block_rate_pct = (blocked_count / total_reqs) * 100.0 if total_reqs > 0 else 0.0
 
-    # Time span for daily/30-day projections
     if days_override is not None and days_override > 0:
         span_days = float(days_override)
     elif len(timestamps) >= 2:
@@ -596,7 +823,6 @@ def run_audit(
     else:
         p50 = p95 = p99 = 0.0
 
-    # Top-10 highest and bottom-10 lowest confidence blocked rows for false-positive audits
     sorted_desc = [row for _, row in sorted(blocked_rows, key=lambda x: x[0], reverse=True)]
     sorted_asc = [row for _, row in sorted(blocked_rows, key=lambda x: x[0])]
     highest_10 = sorted_desc[:10]

@@ -21,20 +21,20 @@ long_context:
 
 telemetry:
   db_path: "vayu_telemetry.db"
-  frontier_baseline_model: "gpt-4o"
+  frontier_baseline_model: "claude-opus-5.5"
 
 tiers:
-  0:  # TIER_1_SLM — cheap / fast
-    model: "gpt-4o-mini"
+  0:  # TIER_1_SLM — cheap / fast ($0.10 / $0.01 / $0.50 per 1M)
+    model: "gpt-6-luna"
     base_url: "https://api.openai.com/v1/chat/completions"
     api_key_env: "OPENAI_API_KEY"
-  1:  # TIER_2_MID — balanced
-    model: "gpt-4.1-mini"
+  1:  # TIER_2_MID — balanced ($2.00 / $0.10 / $10.00 per 1M)
+    model: "gpt-6.2-sol"
     base_url: "https://api.openai.com/v1/chat/completions"
     api_key_env: "OPENAI_API_KEY"
-  2:  # TIER_3_FRONTIER — reasoning
-    model: "gpt-4o"
-    base_url: "https://api.openai.com/v1/chat/completions"
+  2:  # TIER_3_FRONTIER — reasoning ($4.00 / $0.20 / $20.00 per 1M)
+    model: "claude-opus-5.5"
+    base_url: "https://api.openai.com/v1/chat/completions"  # Or your OpenAI-compatible gateway URL
     api_key_env: "OPENAI_API_KEY"
 
 pricing:

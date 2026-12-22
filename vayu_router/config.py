@@ -94,7 +94,7 @@ class LongContextConfig:
 @dataclass
 class TelemetryConfig:
     db_path: str = "vayu_telemetry.db"
-    frontier_baseline_model: str = "gpt-4o"
+    frontier_baseline_model: str = "claude-opus-5.5"
 
 
 @dataclass
@@ -131,9 +131,9 @@ class VayuConfig:
 # ── Defaults ─────────────────────────────────────────────────────────────────
 
 _DEFAULT_TIERS: Dict[int, TierConfig] = {
-    0: TierConfig(model="gpt-4o-mini", base_url="https://api.openai.com/v1/chat/completions", api_key_env="OPENAI_API_KEY"),
-    1: TierConfig(model="gpt-4.1-mini", base_url="https://api.openai.com/v1/chat/completions", api_key_env="OPENAI_API_KEY"),
-    2: TierConfig(model="gpt-4o", base_url="https://api.openai.com/v1/chat/completions", api_key_env="OPENAI_API_KEY"),
+    0: TierConfig(model="gpt-6-luna", base_url="https://api.openai.com/v1/chat/completions", api_key_env="OPENAI_API_KEY"),
+    1: TierConfig(model="gpt-6.2-sol", base_url="https://api.openai.com/v1/chat/completions", api_key_env="OPENAI_API_KEY"),
+    2: TierConfig(model="claude-opus-5.5", base_url="https://api.openai.com/v1/chat/completions", api_key_env="OPENAI_API_KEY"),
 }
 
 

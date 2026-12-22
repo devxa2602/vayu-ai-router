@@ -205,14 +205,15 @@
         <div class="section-header">
           <span class="section-eyebrow">v1.0.4 Offline Auditor</span>
           <h2>Audit Your Own LLM Spend First (Zero Install or CLI)</h2>
-          <p>Run Vayu on your historical OpenAI or Anthropic logs locally with zero data egress. Allowed-only routing savings are strictly separated from blocked injections, negative deltas are never clamped to $0, and prompts are SHA-256 redacted by default.</p>
+          <p>Evaluate Vayu locally with zero data egress via three paths: <strong>Browser Auditor</strong> (plain-text paste, 3 real benchmark logs, or dropped exports), <strong>Offline CLI</strong> (<code>vayu audit</code>), or <strong>Shadow Mode</strong> (<code>vayu-router serve</code>). Allowed-only routing savings are strictly separated from blocked injections, negative deltas are never clamped to $0, and prompts are SHA-256 redacted by default.</p>
         </div>
 
         <div class="bento-grid">
           <div class="bento-card bento-wide">
             <div>
-              <h3>Drop a JSON / JSONL log directly in your browser</h3>
-              <p>Accepts <code>.json</code>, <code>.jsonl</code>, and <code>.jsonl.gz</code> (native browser decompression) across OpenAI Chat Completions, Anthropic Messages, flat logs, and raw text. Includes December 2026 pricing parity with <code>vayu audit</code>.</p>
+              <h3>Browser Playground &amp; Auditor (No Install)</h3>
+              <p>Paste plain-text prompts (one per line), click our 3 built-in benchmark datasets (<code>SaaS Support</code>, <code>Dev Copilot</code>, <code>General Chat + RAG</code>), or drop <code>.jsonl</code> / <code>.json.gz</code> / <code>.jsonl.gz</code> exports (AWS Bedrock S3 logs, Langfuse, Portkey, Helicone, LiteLLM, or internal proxy dumps) with 0 bytes leaving your browser.</p>
+              <p style="margin-top: 0.65rem; font-size: 0.86rem; color: var(--text-muted, #64748b);"><strong>Shadow Mode:</strong> Calling OpenAI or Anthropic directly without stored prompt logs? Run <code>vayu-router serve</code> in Shadow Mode for 48 hours (zero impact on prod responses), then run <code>vayu-router report</code>.</p>
             </div>
             <div class="cta-cluster" style="justify-content: flex-start; margin: 1.25rem 0 0;">
               <a href="demo.html#audit" class="btn btn-primary">Drop a JSON/JSONL Log in Browser (Zero Egress)</a>
@@ -452,15 +453,15 @@ resp = client.chat.completions.create(
               <div class="tier-nodes">
                 <div class="tier-node">
                   <div class="tier-node-title">TIER 1 · SLM</div>
-                  <div class="tier-node-model">Ollama / gpt-4o-mini</div>
+                  <div class="tier-node-model">local / gpt-6-luna</div>
                 </div>
                 <div class="tier-node">
                   <div class="tier-node-title">TIER 2 · MID</div>
-                  <div class="tier-node-model">vLLM / gpt-4.1-mini</div>
+                  <div class="tier-node-model">vLLM / gpt-6.2-sol</div>
                 </div>
                 <div class="tier-node">
                   <div class="tier-node-title">TIER 3 · FRONTIER</div>
-                  <div class="tier-node-model">GPT-4o / Claude</div>
+                  <div class="tier-node-model">claude-opus-5.5 / gpt-6.3-astra</div>
                 </div>
               </div>
             </div>
@@ -530,65 +531,65 @@ resp = client.chat.completions.create(
       <div class="container">
         <div class="section-header centered">
           <span class="section-eyebrow">Pricing</span>
-          <h2>Open-core simplicity. Prove ROI in 48 hours.</h2>
-          <p>Start free with the Apache 2.0 package or partner with us for a guided shadow-mode audit.</p>
-
-          <div class="billing-toggle-wrap" role="group" aria-label="Billing Cycle">
-            <button type="button" class="billing-btn active" data-billing="monthly">Monthly</button>
-            <button type="button" class="billing-btn" data-billing="yearly">Yearly <span class="save-tag">Save 20%</span></button>
-          </div>
+          <h2>Open-core BYOC licensing. Never a per-token tax.</h2>
+          <p>Start free with the Apache 2.0 package or partner with us for a guided VPC &amp; Fine-Tune Pilot.</p>
         </div>
 
         <div class="pricing-grid">
-          <!-- Tier 1 -->
+          <!-- Tier 1: Open Source -->
           <div class="pricing-card">
             <div>
-              <div class="plan-name">Open Source</div>
+              <div class="plan-name">Open Source <span class="save-tag" style="margin-left: 6px;">Apache 2.0</span></div>
               <div class="plan-price">$0 <span>/ forever</span></div>
-              <p class="plan-desc">For indie builders, hybrid local+cloud devs, and shadow-mode audits.</p>
+              <p class="plan-desc">Self-serve open weights and offline ROI auditing inside your own stack.</p>
               <ul class="plan-features">
-                <li>Apache 2.0 open-weight 149M ONNX router</li>
-                <li>Local prompt-injection blocking &amp; 3-tier routing</li>
-                <li>Built-in SQLite counterfactual ROI CLI</li>
-                <li>Unlimited requests inside your own VPC</li>
+                <li>General <code>v1</code> 149M ModernBERT FP32 ONNX weights</li>
+                <li>Offline <code>vayu audit</code> CLI &amp; Zero-Egress Browser WebGPU Log Auditor</li>
+                <li>Single-node OpenAI-compatible gateway + SQLite ROI telemetry</li>
+                <li>Zero token markup · Community GitHub support</li>
               </ul>
             </div>
-            <button type="button" class="btn btn-ghost plan-cta" data-copy='pip install "vayu-ai-router[cpu]==1.0.4"'>Install via PyPI</button>
+            <a href="demo.html#audit" class="btn btn-ghost plan-cta">Run Free Audit</a>
           </div>
 
-          <!-- Tier 2 -->
+          <!-- Tier 2: Pro / Custom Fine-Tune -->
           <div class="pricing-card featured">
-            <span class="popular-badge">Most Popular</span>
+            <span class="popular-badge">Recommended</span>
             <div>
-              <div class="plan-name">Team &amp; Shadow Audit</div>
-              <div id="team-price" class="plan-price">$299<span>/mo</span></div>
-              <p id="team-billing-note" class="plan-desc">For Seed &amp; Series-A AI startups spending $3K–$50K/mo on LLM APIs.</p>
+              <div class="plan-name">Pro / Custom Fine-Tune</div>
+              <div id="team-price" class="plan-price">$499 <span>/ mo</span></div>
+              <p id="team-billing-note" class="plan-desc"><em>Billed annually · or <strong>$2,500</strong> one-time VPC &amp; Fine-Tune Pilot</em></p>
               <ul class="plan-features">
-                <li>Guided 48-hour Shadow Mode ROI Audit</li>
-                <li>Custom confidence &amp; tier threshold tuning</li>
-                <li>Prometheus / OTEL telemetry &amp; Slack alerts</li>
-                <li>Direct engineering support via Slack</li>
+                <li>Custom domain fine-tuning &amp; threshold calibration on your production logs</li>
+                <li>Shadow-mode VPC onboarding (AWS / GCP / on-prem)</li>
+                <li>Quarterly weight refresh as new Frontier/SLM models release</li>
+                <li>Signed private Docker / Helm images + direct Slack support</li>
               </ul>
+              <p class="plan-desc" style="font-size: 0.78rem; margin-top: 0.65rem;"><em>Founding Design Partner spots open for teams spending over $5K/mo on LLMs.</em></p>
             </div>
-            <a href="mailto:akshayrawate@gmail.com?subject=Vayu%2048-hr%20Shadow%20Audit" class="btn btn-primary plan-cta">Book 48-hr Shadow Audit</a>
+            <a href="mailto:akshayrawate@gmail.com?subject=Vayu%20AI%20Router%20VPC%20Pilot" class="btn btn-primary plan-cta">Start a VPC Pilot</a>
           </div>
 
-          <!-- Tier 3 -->
+          <!-- Tier 3: Enterprise -->
           <div class="pricing-card">
             <div>
-              <div class="plan-name">Enterprise / BYOC</div>
+              <div class="plan-name">Enterprise</div>
               <div class="plan-price">Custom</div>
-              <p class="plan-desc">For FinTech, HealthTech, and regulated engineering orgs.</p>
+              <p class="plan-desc"><em>Annual flat license (starting $1,500–$2,500/mo) · Never per token</em></p>
               <ul class="plan-features">
-                <li>Custom ModernBERT fine-tuning on your traffic</li>
-                <li>Air-gapped VPC &amp; private container registry</li>
-                <li>Security architecture review &amp; custom SLAs</li>
-                <li>Dedicated audit logs &amp; multi-team RBAC</li>
+                <li>Everything in Pro + Multi-node HA (Postgres / Redis)</li>
+                <li>SSO/SAML, RBAC, per-team/agent hard budgets &amp; immutable compliance audit logs</li>
+                <li>Air-gapped private container registry &amp; custom SLA</li>
+                <li>Commercial access to Vayu <code>v2</code> (300M Mamba-2 + FlashAttention-2 native 128K)</li>
               </ul>
             </div>
-            <a href="mailto:akshayrawate@gmail.com?subject=Vayu%20Enterprise%20BYOC%20Inquiry" class="btn btn-ghost plan-cta">Contact Engineering</a>
+            <a href="mailto:akshayrawate@gmail.com?subject=Vayu%20AI%20Router%20Enterprise" class="btn btn-ghost plan-cta">Contact Sales</a>
           </div>
         </div>
+
+        <p style="text-align: center; margin-top: 1.5rem; font-size: 0.9rem; color: var(--text-muted, #64748b);">
+          <em>Flat BYOC licensing inside your own cloud — never a 5.5%–8% credit fee or per-token tax.</em>
+        </p>
       </div>
     </section>
 

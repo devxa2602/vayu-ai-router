@@ -265,11 +265,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (teamPriceEl && teamSubEl) {
         if (cycle === "yearly") {
-          teamPriceEl.innerHTML = "$239<span>/mo</span>";
-          teamSubEl.textContent = "Billed annually ($2,868/yr) — Save 20%";
+          teamPriceEl.innerHTML = "$499 <span>/ mo</span>";
+          teamSubEl.innerHTML = "<em>Billed annually · or <strong>$2,500</strong> one-time VPC &amp; Fine-Tune Pilot</em>";
         } else {
-          teamPriceEl.innerHTML = "$299<span>/mo</span>";
-          teamSubEl.textContent = "For Seed & Series-A AI startups spending $3K–$50K/mo on LLM APIs.";
+          teamPriceEl.innerHTML = "$499 <span>/ mo</span>";
+          teamSubEl.innerHTML = "<em>Billed annually · or <strong>$2,500</strong> one-time VPC &amp; Fine-Tune Pilot</em>";
         }
       }
     });
