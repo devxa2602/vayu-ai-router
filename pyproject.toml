@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "vayu-ai-router"
-version = "1.0.4"
+version = "1.0.5"
 description = "Sub-6ms, zero-egress LLM routing, prompt-injection defense, and tool dispatch gateway."
 readme = "README.md"
 license = {text = "Apache-2.0"}

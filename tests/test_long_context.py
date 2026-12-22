@@ -1,4 +1,4 @@
-"""Unit tests for Vayu AI Router v1.0.4 long-context pooling, head_tail, and multi-GPU."""
+"""Unit tests for Vayu AI Router v1.0.5 long-context pooling, head_tail, and multi-GPU."""
 
 from __future__ import annotations
 
@@ -150,7 +150,7 @@ def _tool_logits(idx: int) -> np.ndarray:
 
 class TestVersionAndConfig:
     def test_version_and_default_fp32_model(self):
-        assert vayu_router.__version__ == "1.0.4"
+        assert vayu_router.__version__ == "1.0.5"
         assert DEFAULT_ONNX_FILENAME == "vayu_router_v1_fp32.onnx"
 
     def test_defaults_when_omitted(self, tmp_path: Path):

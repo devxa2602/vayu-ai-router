@@ -44,7 +44,7 @@ Don't take synthetic benchmarks at face value—evaluate Vayu locally in 5 minut
 2. **Offline CLI (`vayu audit`):** Run locally against existing S3/Bedrock `.json.gz`, observability, proxy JSONL, or plain-text `.txt` dumps:
    ```bash
    # 1. Install (use [gpu] on CUDA machines or [cpu] on laptops/CI)
-   pip install "vayu-ai-router[gpu]==1.0.4"
+   pip install "vayu-ai-router[gpu]"
 
    # 2. Run offline ROI & prompt-injection audit on your logs
    vayu audit ./prod_logs_7d.jsonl.gz \
@@ -91,7 +91,7 @@ Evaluated on an **NVIDIA T4 GPU** (ONNX Runtime FP16, `batch_size=1`):
 ![Vayu AI Router T4 Throughput Benchmark](assets/t4_benchmark.gif)
 ### Real-World Traffic Benchmark (1,000 Prompts)
 
-Evaluated on **950 standalone first-turn user prompts** (`OpenAssistant/oasst1`) + **50 real prompt injections** (`deepset/prompt-injections`) on an NVIDIA T4 GPU (ONNX FP16, `BS=1`, `v1.0.4` defaults):
+Evaluated on **950 standalone first-turn user prompts** (`OpenAssistant/oasst1`) + **50 real prompt injections** (`deepset/prompt-injections`) on an NVIDIA T4 GPU (ONNX FP16, `BS=1`, `v1.0.5` defaults):
 
 ![Vayu AI Router 1,000-Prompt Benchmark](assets/vayu_1k_benchmark.png)
 
@@ -103,7 +103,7 @@ Evaluated on **950 standalone first-turn user prompts** (`OpenAssistant/oasst1`)
 Reproduce it yourself: [`notebooks/vayu_1k_traffic_benchmark.ipynb`](notebooks/vayu_1k_traffic_benchmark.ipynb)
 *Reproducible Kaggle T4 run (`N=500`, `BS=1`) — see [`notebooks/aegis_t4_benchmark.ipynb`](notebooks/aegis_t4_benchmark.ipynb)*
 
-### Long-Context Scaling Benchmark (`v1.0.4`)
+### Long-Context Scaling Benchmark (`v1.0.5`)
 
 Verified on **2× NVIDIA T4 GPUs** (ONNX FP32, `chunk_size=128`, `chunk_overlap=16`, `max_batch_size=32`, `guardrail_threshold=0.80`, right-aligned final chunk):
 
@@ -126,17 +126,17 @@ Verified on **2× NVIDIA T4 GPUs** (ONNX FP32, `chunk_size=128`, `chunk_overlap=
 
 ```bash
 # GPU acceleration (CUDA — do NOT install CPU onnxruntime alongside it)
-pip install "vayu-ai-router[gpu]==1.0.4"
+pip install "vayu-ai-router[gpu]"
 
 # CPU-only
-pip install "vayu-ai-router[cpu]==1.0.4"
+pip install "vayu-ai-router[cpu]"
 
 # Or install directly from GitHub / development
 pip install git+https://github.com/devxa2602/vayu-ai-router.git
 pip install -e ".[cpu]"
 ```
 
-> **Guardrail threshold tuning:** Vayu uses `0.90` on single-chunk prompts and `0.80` on multi-chunk `deep_scan` prompts by default—calibrated for **enterprise RAG and agent workloads** with zero blind spots. For **open-ended consumer chat**, raise `--guardrail-threshold 0.95` (or `0.95+`) or start in `guardrail_mode: "flag"` to minimize false positives.
+> **Guardrail threshold tuning:** Vayu uses `0.90` on single-chunk prompts and `0.80` on multi-chunk `deep_scan` prompts by default—calibrated for **enterprise RAG and agent workloads**. For **raw developer logs, stack traces, and open-ended chat**, start with `--guardrail-mode flag` (or raise `--guardrail-threshold 0.95`) until calibrated on your traffic.
 
 ### 2. Initialize Config
 

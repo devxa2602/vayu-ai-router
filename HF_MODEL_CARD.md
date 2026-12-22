@@ -13,11 +13,11 @@ tags:
   - webgpu
 ---
 
-# Vayu AI Router v1 (`v1.0.4`)
+# Vayu AI Router v1 (`v1.0.5`)
 
 **Sub-6ms, zero-egress LLM routing, prompt-injection defense, and 5-class tool dispatch in a single ModernBERT-base FP32 ONNX model.**
 
-- **Package:** [`vayu-ai-router` on PyPI](https://pypi.org/project/vayu-ai-router/) (`v1.0.4`)
+- **Package:** [`vayu-ai-router` on PyPI](https://pypi.org/project/vayu-ai-router/) (`v1.0.5`)
 - **Source:** [github.com/devxa2602/vayu-ai-router](https://github.com/devxa2602/vayu-ai-router)
 - **Zero-Egress WebGPU Demo & Log Auditor:** [devxa2602.github.io/vayu-ai-router/demo.html#audit](https://devxa2602.github.io/vayu-ai-router/demo.html#audit)
 - **Primary ONNX File:** `vayu_router_v1_fp32.onnx` (FP32, NaN-free across 128 → 128K `deep_scan`)
@@ -30,7 +30,7 @@ Single 149M-parameter `answerdotai/ModernBERT-base` encoder pass (zero tokens ge
 2. **Prompt-Injection Guardrail:** Max-pooled across chunks with clipped FP32 sigmoid. Default threshold is `0.90` on single-chunk Fast Path (`ch == 1`) and `0.80` on multi-chunk `deep_scan` (`ch > 1`). Supports `block` or `flag` rollout modes.
 3. **5-Class Tool Dispatch:** Tail-weighted `DIRECT_CHAT`, `CODE_OPS`, `RAG_RETRIEVAL`, `STRUCTURED_SQL`, or `EXTERNAL_API`.
 
-## Verified Benchmarks (`v1.0.4`)
+## Verified Benchmarks (`v1.0.5`)
 
 ### Single-Pass Throughput & Quality (NVIDIA T4)
 
@@ -63,14 +63,14 @@ Configured with `chunk_size=128`, `chunk_overlap=16`, `max_batch_size=32`, `guar
 - **Dev Copilot (Python):** **48.3% allowed-only routing savings** (`$4,830` saved per `$10K/mo`; 53.6% incl. blocks) at **7.0 ms p50**
 - **General Chat + RAG (WildChat):** **47.0% allowed-only routing savings** (`$4,700` saved per `$10K/mo`) at **10.1 ms p50** (187.3 ms p99 up to 30 chunks)
 
-## Install (`v1.0.4`)
+## Install (`v1.0.5`)
 
 ```bash
 # GPU acceleration (CUDA — do NOT install CPU onnxruntime alongside it)
-pip install "vayu-ai-router[gpu]==1.0.4"
+pip install "vayu-ai-router[gpu]"
 
 # CPU-only
-pip install "vayu-ai-router[cpu]==1.0.4"
+pip install "vayu-ai-router[cpu]"
 ```
 
 ## Audit Your Own LLM Spend First (100% Offline, Zero Egress)
@@ -88,7 +88,7 @@ Evaluate Vayu locally without sending a single prompt outside your machine or VP
    ```
 3. **Shadow Mode (`vayu-router serve`):** Calling OpenAI or Anthropic directly without stored prompt logs? Run `vayu-router serve` in Shadow Mode for 48 hours (zero impact on production responses), then run `vayu-router report`.
 
-> **Guardrail tuning tip:** Use the default `deep_scan` threshold (`0.80`) for enterprise RAG/agents, or set `--guardrail-threshold 0.95` / `guardrail_mode: flag` for open-ended consumer chat.
+> **Guardrail tuning tip:** Use the default `deep_scan` threshold (`0.80`) for enterprise RAG/agents. On **raw developer logs, stack traces, and open-ended chat**, start with `--guardrail-mode flag` (or `--guardrail-threshold 0.95`) until calibrated on your traffic.
 
 ## Direct ONNX Runtime Inference
 

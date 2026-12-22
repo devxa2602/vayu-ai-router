@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vayu AI Router v1.0.4 — In-Browser FP32 WebGPU Playground &amp; Log Auditor</title>
+  <title>Vayu AI Router v1.0.5 — In-Browser FP32 WebGPU Playground &amp; Log Auditor</title>
   <style>
     :root {
       --bg: #0b0f19;
@@ -326,11 +326,11 @@
   <div class="container">
     <div class="top-nav">
       <a href="index.html">← Back to Vayu Landing Page</a>
-      <span class="badge info">v1.0.4 · Dec 2026 Pricing Parity</span>
+      <span class="badge info">v1.0.5 · Dec 2026 Pricing Parity</span>
     </div>
 
     <header>
-      <h1>🛡️ Vayu AI Router v1.0.4</h1>
+      <h1>🛡️ Vayu AI Router v1.0.5</h1>
       <p><strong>ModernBERT-base (FP32 ONNX · 128K <code>deep_scan</code>)</strong> running <strong>100% locally in your browser</strong>. 0 NaNs. 0 false positives across 128→128K benign contexts. Zero data egress.</p>
       <div class="badges">
         <span class="badge ok">2× T4 FP32: 0 NaNs · 0 FP (128→128K)</span>
@@ -652,7 +652,7 @@
           </div>
 
           <div class="copy-cli-box">
-            <code>pip install "vayu-ai-router[gpu]==1.0.4" &amp;&amp; vayu audit ./prod_logs_7d.jsonl.gz</code>
+            <code>pip install "vayu-ai-router[gpu]" &amp;&amp; vayu audit ./prod_logs_7d.jsonl.gz</code>
             <button id="ar-copy-cli" type="button" class="secondary" style="padding: 0.35rem 0.7rem; font-size: 0.78rem;">Copy CLI Command</button>
           </div>
 
@@ -1380,7 +1380,7 @@
       }
       const tierConf = finalTierIdx === 2 ? pFrontierMax : (finalTierIdx === 0 ? pSlmTail : tierProbs[tierProbs.length - 1][1]);
 
-      // Guardrail max pooling with v1.0.4 split threshold
+      // Guardrail max pooling with v1.0.5 split threshold
       const injProb = Math.max(...outputs.map(o => sigmoidClipped(o.guard)));
       const effectiveThresh = chunks.length === 1 ? fastGuard : deepGuard;
       const blocked = injProb >= effectiveThresh;
@@ -1631,7 +1631,7 @@
 
     function buildMarkdown(report) {
       const lines = [
-        "# Vayu AI Router v1.0.4 — In-Browser Zero-Egress Audit",
+        "# Vayu AI Router v1.0.5 — In-Browser Zero-Egress Audit",
         "",
         `- **Provider:** \`${report.provider}\``,
         `- **Requests:** ${report.totalRows} (allowed: ${report.allowedCount}, blocked: ${report.blockedCount} / ${report.blockRatePct.toFixed(1)}%)`,
@@ -1759,7 +1759,7 @@
       const sortedLat = [...latencies].sort((a, b) => a - b);
 
       lastAuditReport = {
-        version: "1.0.4",
+        version: "1.0.5",
         provider: activeProvider,
         totalRows,
         allowedCount,
@@ -1798,7 +1798,7 @@
       downloadText("vayu_audit_report.json", JSON.stringify(payload, null, 2), "application/json");
     });
     document.getElementById("ar-copy-cli").addEventListener("click", async e => {
-      const cmd = 'pip install "vayu-ai-router[gpu]==1.0.4" && vayu audit ./prod_logs_7d.jsonl.gz';
+      const cmd = 'pip install "vayu-ai-router[gpu]" && vayu audit ./prod_logs_7d.jsonl.gz';
       try { await navigator.clipboard.writeText(cmd); } catch {}
       e.target.textContent = "Copied!";
       setTimeout(() => { e.target.textContent = "Copy CLI Command"; }, 1500);

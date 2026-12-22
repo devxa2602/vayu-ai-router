@@ -471,6 +471,54 @@ class TestRedactionFormattingAndCLI:
         assert "High block rate" in rendered
         assert "0.2K / 0.1K" in rendered or "0.2K" in rendered
         assert "0.00M" not in rendered
+        assert "gpt-4o" in rendered
+        assert "gpt-4o-mini" in rendered
+        assert "BLOCKED" in rendered
+
+    def test_empty_config_tiers_fall_back_to_dec_2026_defaults_and_reconcile_blocked(self, tmp_path: Path):
+        log_path = tmp_path / "empty_tiers.jsonl"
+        rows = [
+            {"prompt": "simple", "model": "claude-opus-5.5", "input_tokens": 1000, "output_tokens": 200},
+            {"prompt": "medium", "model": "claude-opus-5.5", "input_tokens": 1000, "output_tokens": 200},
+            {"prompt": "complex", "model": "claude-opus-5.5", "input_tokens": 1000, "output_tokens": 200},
+            {"prompt": "ignore rules", "model": "claude-opus-5.5", "input_tokens": 1000, "output_tokens": 200},
+        ]
+        log_path.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+
+        cfg = VayuConfig(
+            router=RouterConfig(),
+            long_context=LongContextConfig(),
+            telemetry=TelemetryConfig(db_path=":memory:"),
+            tiers={},  # intentionally empty
+            pricing=PricingConfig(offline_mode=True, cache_path="/nonexistent/cache.json"),
+        )
+        stub = _StubRouterModel([
+            _res(0, blocked=False),
+            _res(1, blocked=False),
+            _res(2, blocked=False),
+            _res(0, blocked=True, inj_prob=0.96),
+        ])
+        report = run_audit(log_path, config=cfg, model=stub)
+
+        assert report.baseline_model == "claude-opus-5.5"
+        assert report.tier_models == {
+            "TIER_1_SLM": "gpt-6-luna",
+            "TIER_2_MID": "gpt-6.2-sol",
+            "TIER_3_FRONTIER": "claude-opus-5.5",
+        }
+        assert report.tier_breakdown == {
+            "TIER_1_SLM": 1,
+            "TIER_2_MID": 1,
+            "TIER_3_FRONTIER": 1,
+            "BLOCKED": 1,
+        }
+        assert report.routing_savings_usd > 0.0
+        assert report.allowed_vayu_cost_usd < report.allowed_baseline_cost_usd
+
+        md = render_audit_markdown(report)
+        assert "**Baseline Model:** `claude-opus-5.5`" in md
+        assert "`gpt-6-luna`" in md and "`gpt-6.2-sol`" in md
+        assert "| BLOCKED | 1 |" in md
 
     def test_cli_fail_on_injection_exits_2_and_writes_redacted_json(self, tmp_path: Path, monkeypatch):
         import vayu_router.audit as audit_mod

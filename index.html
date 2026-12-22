@@ -30,7 +30,7 @@
     <div class="nav-inner">
       <a href="#" class="nav-brand" aria-label="Vayu AI Router Home">
         <span class="wordmark">vayu</span>
-        <span class="version-tag">v1.0.4 · Apache 2.0</span>
+        <span class="version-tag">v1.0.5 · Apache 2.0</span>
       </a>
 
       <nav class="nav-links" aria-label="Primary">
@@ -71,7 +71,7 @@
         <div class="hero-copy">
           <div class="eyebrow">
             <span class="eyebrow-dot"></span>
-            <span>v1.0.4 Open-Weight · 149M ModernBERT FP32 ONNX · 128K deep_scan · Apache 2.0</span>
+            <span>v1.0.5 Open-Weight · 149M ModernBERT FP32 ONNX · 128K deep_scan · Apache 2.0</span>
           </div>
 
           <h1>Stop paying frontier prices for simple prompts.</h1>
@@ -81,15 +81,15 @@
           </p>
 
           <div class="cta-cluster">
-            <button type="button" class="cli-copy-btn" data-copy='pip install "vayu-ai-router[gpu]==1.0.4"'>
-              <span>$ pip install "vayu-ai-router[gpu]==1.0.4"</span>
+            <button type="button" class="cli-copy-btn" data-copy='pip install "vayu-ai-router[gpu]"'>
+              <span>$ pip install "vayu-ai-router[gpu]"</span>
               <span class="copy-pill">Copy</span>
             </button>
             <a href="demo.html#audit" class="btn btn-ghost">Drop a JSON/JSONL Log in Browser →</a>
           </div>
 
           <p class="hero-micro">
-            Zero data leaves your VPC · CPU: <code>pip install "vayu-ai-router[cpu]==1.0.4"</code> · Runs on CPU, T4, or WebGPU
+            Zero data leaves your VPC · CPU: <code>pip install "vayu-ai-router[cpu]"</code> · Runs on CPU, T4, or WebGPU
           </p>
         </div>
 
@@ -203,7 +203,7 @@
     <section id="audit-spend" class="section section-surface">
       <div class="container">
         <div class="section-header">
-          <span class="section-eyebrow">v1.0.4 Offline Auditor</span>
+          <span class="section-eyebrow">v1.0.5 Offline Auditor</span>
           <h2>Audit Your Own LLM Spend First (Zero Install or CLI)</h2>
           <p>Evaluate Vayu locally with zero data egress via three paths: <strong>Browser Auditor</strong> (plain-text paste, 3 real benchmark logs, or dropped exports), <strong>Offline CLI</strong> (<code>vayu audit</code>), or <strong>Shadow Mode</strong> (<code>vayu-router serve</code>). Allowed-only routing savings are strictly separated from blocked injections, negative deltas are never clamped to $0, and prompts are SHA-256 redacted by default.</p>
         </div>
@@ -225,13 +225,13 @@
               <h3>Full 7-day production exports via CLI</h3>
               <p>For tens or hundreds of thousands of rows, run the local GPU or CPU CLI directly inside your VPC:</p>
             </div>
-            <pre class="code-block" style="margin-top: 0.75rem; font-size: 0.78rem; padding: 0.85rem;">pip install "vayu-ai-router[gpu]==1.0.4"
+            <pre class="code-block" style="margin-top: 0.75rem; font-size: 0.78rem; padding: 0.85rem;">pip install "vayu-ai-router[gpu]"
 vayu audit ./prod_logs_7d.jsonl.gz \
   --slm-model gpt-6-luna \
   --mid-model gpt-6.2-sol \
   --frontier-model claude-opus-5.5 \
   --markdown-out vayu_roi_report.md</pre>
-            <button type="button" class="cli-copy-btn" style="margin-top: 0.6rem; width: 100%; justify-content: space-between;" data-copy='pip install "vayu-ai-router[gpu]==1.0.4" && vayu audit ./prod_logs_7d.jsonl.gz'>
+            <button type="button" class="cli-copy-btn" style="margin-top: 0.6rem; width: 100%; justify-content: space-between;" data-copy='pip install "vayu-ai-router[gpu]" && vayu audit ./prod_logs_7d.jsonl.gz'>
               <span>Copy CLI command</span>
               <span class="copy-pill">Copy</span>
             </button>
@@ -663,7 +663,7 @@ resp = client.chat.completions.create(
             If <code>vayu audit</code> shows meaningful monthly savings—or catches prompt injections slipping through your stack—reach out to deploy Vayu in your VPC (shadow mode first) or fine-tune on your domain edge cases.
           </p>
           <div class="cta-cluster" style="margin-bottom: 0;">
-            <a href="mailto:akshayrawate@gmail.com?subject=Vayu%20v1.0.4%20VPC%20Deployment" class="btn btn-primary">Email (akshayrawate@gmail.com)</a>
+            <a href="mailto:akshayrawate@gmail.com?subject=Vayu%20v1.0.5%20VPC%20Deployment" class="btn btn-primary">Email (akshayrawate@gmail.com)</a>
             <a href="https://www.linkedin.com/in/akshay-rawate/" target="_blank" rel="noopener" class="btn btn-ghost">LinkedIn</a>
             <a href="https://github.com/devxa2602/vayu-ai-router/issues" target="_blank" rel="noopener" class="btn btn-ghost">GitHub Issues →</a>
           </div>

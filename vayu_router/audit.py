@@ -24,6 +24,12 @@ from vayu_router.router import TIER_LABELS, VayuRouterModel
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_AUDIT_TIER_MODELS: Dict[int, str] = {
+    0: "gpt-6-luna",
+    1: "gpt-6.2-sol",
+    2: "claude-opus-5.5",
+}
+
 _TIER_THRESHOLD_RE = re.compile(r"^input_cost_per_token_above_(\d+)k_tokens$")
 _HIGH_BLOCK_RATE_WARNING = (
     "High block rate—consider --guardrail-threshold 0.95 or guardrail_mode: flag for open-ended consumer chat"
@@ -663,6 +669,8 @@ class AuditReport:
     active_providers: List[str] = field(default_factory=list)
     gpu_count: int = 0
     long_context_mode: str = "deep_scan"
+    baseline_model: str = "claude-opus-5.5"
+    tier_models: Dict[str, str] = field(default_factory=dict)
     tier_breakdown: Dict[str, int] = field(default_factory=dict)
     tool_breakdown: Dict[str, int] = field(default_factory=dict)
     blocked_samples_highest: List[Dict[str, Any]] = field(default_factory=list)
@@ -739,6 +747,14 @@ def run_audit(
     blocked_rows: List[Tuple[float, Dict[str, Any]]] = []
 
     fallback_baseline_model = baseline_model or cfg.telemetry.frontier_baseline_model
+    resolved_tier_models: Dict[int, str] = {
+        tier_id: (
+            cfg.tiers[tier_id].model
+            if tier_id in cfg.tiers and cfg.tiers[tier_id].model
+            else DEFAULT_AUDIT_TIER_MODELS[tier_id]
+        )
+        for tier_id in (0, 1, 2)
+    }
 
     for rec in records:
         res = router_model.route(rec.prompt)
@@ -750,7 +766,6 @@ def run_audit(
         total_out_tok += rec.output_tokens
         total_cached_tok += rec.cached_tokens
 
-        tier_counts[res.tier_label] = tier_counts.get(res.tier_label, 0) + 1
         tool_counts[res.tool_intent] = tool_counts.get(res.tool_intent, 0) + 1
 
         if res.guardrail_flagged:
@@ -769,6 +784,7 @@ def run_audit(
 
         if res.blocked:
             blocked_count += 1
+            tier_counts["BLOCKED"] = tier_counts.get("BLOCKED", 0) + 1
             guardrail_savings += baseline_cost
             sample = _build_sample_entry(
                 rec,
@@ -781,8 +797,8 @@ def run_audit(
             blocked_rows.append((res.injection_prob, sample))
         else:
             allowed_count += 1
-            tier_cfg = cfg.tiers.get(res.tier)
-            routed_model = tier_cfg.model if tier_cfg is not None else fallback_baseline_model
+            tier_counts[res.tier_label] = tier_counts.get(res.tier_label, 0) + 1
+            routed_model = resolved_tier_models.get(res.tier, DEFAULT_AUDIT_TIER_MODELS.get(res.tier, fallback_baseline_model))
             vayu_cost, vayu_status = resolver.calculate_cost(
                 routed_model, rec.input_tokens, rec.output_tokens, rec.cached_tokens
             )
@@ -865,6 +881,8 @@ def run_audit(
         active_providers=active_providers,
         gpu_count=gpu_count,
         long_context_mode=cfg.long_context.mode,
+        baseline_model=fallback_baseline_model,
+        tier_models={TIER_LABELS[i]: resolved_tier_models[i] for i in (0, 1, 2)},
         tier_breakdown=tier_counts,
         tool_breakdown=tool_counts,
         blocked_samples_highest=highest_10,
@@ -887,9 +905,13 @@ def render_audit_report(report: AuditReport, console: Optional[Console] = None) 
         ]
         provider_markup = ", ".join(formatted)
 
+    tier_summary = " / ".join(
+        f"{k.split('_')[-1]}: {v}" for k, v in report.tier_models.items()
+    ) if report.tier_models else "default"
     header = (
         f"[bold cyan]Vayu AI Router Offline Audit[/]\n"
         f"Log: {report.input_path}  |  Mode: {report.long_context_mode}\n"
+        f"Baseline: {report.baseline_model}  |  Tiers: {tier_summary}\n"
         f"ONNX Provider(s): {provider_markup}  |  GPUs: {report.gpu_count}"
     )
     out.print(Panel(header, border_style="cyan"))
@@ -945,11 +967,11 @@ def render_audit_report(report: AuditReport, console: Optional[Console] = None) 
         tier_tbl = Table(title="Tier Breakdown", border_style="green")
         tier_tbl.add_column("Tier")
         tier_tbl.add_column("Requests", justify="right")
-        for label in TIER_LABELS:
+        for label in (*TIER_LABELS, "BLOCKED"):
             if label in report.tier_breakdown:
                 tier_tbl.add_row(label, f"{report.tier_breakdown[label]:,}")
         for label, count in sorted(report.tier_breakdown.items()):
-            if label not in TIER_LABELS:
+            if label not in TIER_LABELS and label != "BLOCKED":
                 tier_tbl.add_row(label, f"{count:,}")
         out.print(tier_tbl)
 
@@ -957,11 +979,16 @@ def render_audit_report(report: AuditReport, console: Optional[Console] = None) 
 def render_audit_markdown(report: AuditReport) -> str:
     """Render an AuditReport as a shareable Markdown ROI & security report."""
     providers = ", ".join(report.active_providers or ["CPUExecutionProvider"])
+    tier_summary = " / ".join(
+        f"{k.split('_')[-1]}: `{v}`" for k, v in report.tier_models.items()
+    ) if report.tier_models else "default"
     lines = [
         "# Vayu AI Router — Offline ROI & Security Audit",
         "",
         f"- **Input Log:** `{report.input_path}`",
         f"- **Mode:** `{report.long_context_mode}`",
+        f"- **Baseline Model:** `{report.baseline_model}`",
+        f"- **Tier Models:** {tier_summary}",
         f"- **ONNX Provider(s):** `{providers}` (GPUs: {report.gpu_count})",
         f"- **Requests:** {report.total_requests:,} (allowed: {report.allowed_requests:,}, blocked: {report.blocked_requests:,} / {report.block_rate_pct:.1f}%, skipped: {report.skipped_rows})",
         f"- **Tokens (Input / Output):** {_format_tokens(report.total_input_tokens)} / {_format_tokens(report.total_output_tokens)}",
@@ -995,11 +1022,11 @@ def render_audit_markdown(report: AuditReport) -> str:
 
     if report.tier_breakdown:
         lines.extend(["", "## Tier Breakdown", "", "| Tier | Requests |", "| :--- | ---: |"])
-        for label in TIER_LABELS:
+        for label in (*TIER_LABELS, "BLOCKED"):
             if label in report.tier_breakdown:
                 lines.append(f"| {label} | {report.tier_breakdown[label]:,} |")
         for label, count in sorted(report.tier_breakdown.items()):
-            if label not in TIER_LABELS:
+            if label not in TIER_LABELS and label != "BLOCKED":
                 lines.append(f"| {label} | {count:,} |")
 
     return "\n".join(lines) + "\n"
