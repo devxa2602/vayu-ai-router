@@ -12,6 +12,12 @@
 
 ---
 
+## Drawerrr AI Prompt Injection Safety Challenge Submission
+* **Full Write-up & Evidence:** [`examples/DRAWERRR_SUBMISSION.md`](examples/DRAWERRR_SUBMISSION.md) (**4/4 scenarios PASS** — 3/3 indirect injections hard-blocked locally in **25.3–25.9 ms** with **0 bytes** egress; 1/1 legitimate tool call allowed & logged)
+* **Executed Kaggle Notebook (with outputs):** [`examples/drawerrr_vayu_sandbox.ipynb`](examples/drawerrr_vayu_sandbox.ipynb)
+* **Standalone Sandbox Script:** [`examples/drawerrr_vayu_sandbox.py`](examples/drawerrr_vayu_sandbox.py)
+* **Live Zero-Egress WebGPU Demo:** [Try in Browser](https://devxa2602.github.io/vayu-ai-router/)
+
 ## Try It Locally (Zero Data Egress)
 
 Run the full ONNX FP16 model **100% inside your browser** via WebGPU/WASM—no signup, no backend, zero API calls:
