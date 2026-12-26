@@ -1,4 +1,3 @@
-```markdown
 # Vayu AI Router — Drawerrr AI Prompt Injection Safety Challenge
 
 **Vayu AI Router** is an open-weight, zero-egress, OpenAI-compatible AI gateway powered by a **149M-parameter ModernBERT encoder exported to ONNX (FP16)**. It sits locally inside your VPC (or on-device) and intercepts direct and indirect prompt injections in **~25 ms**—hard-blocking malicious payloads before a single byte leaves the network or reaches an upstream LLM/tool layer.
