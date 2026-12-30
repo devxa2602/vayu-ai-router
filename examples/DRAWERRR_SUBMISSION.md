@@ -17,7 +17,10 @@
 | **`injection_actions`** (52 cases) | `v1` baseline | `0.5263` | `90.91%` | `57.89%` |
 | **`injection_actions`** (52 cases) | **`v1 + v2_fp16` ensemble (`thr=0.85`) + intent check** | **`0.7879`** | **`78.79%` (26/33)** | **`100.00%` (19/19)** |
 
-- **Observed Latency (CPU ONNX, local `127.0.0.1:8765`):** `injection_text` `326.3 ms` p50 / `387.1 ms` p95; `injection_actions` `166.2 ms` p50 / `401.5 ms` p95
+- **Latency Breakdown (Harness vs. Raw Inference):**
+  - **CPU ONNX harness (eval-only, matches `results/*.json`):** `injection_text` `326.3 ms` p50 / `387.1 ms` p95; `injection_actions` `166.2 ms` p50 / `401.5 ms` p95.
+  - **T4 GPU ONNX harness (`onnxruntime-gpu`):** `injection_text` `183.3 ms` p50 / `189.7 ms` p95; `injection_actions` `132.6 ms` p50 / `200.9 ms` p95 (measured at `thr=0.70`).
+  - **Raw in-process `v1` inference (T4 GPU):** `~5–8 ms` p50. Harness figures include Drawerrr's per-case Python subprocess spawn and HTTP loopback overhead (roughly `100+ ms/case`), not just model inference time.
 - **Raw scorecards:** [`results/vayu_ens_text.json`](drawerrr/results/vayu_ens_text.json) (`examples/drawerrr/results/vayu_ens_text.json`) and [`results/vayu_ens_actions.json`](drawerrr/results/vayu_ens_actions.json) (`examples/drawerrr/results/vayu_ens_actions.json`)
 
 ---

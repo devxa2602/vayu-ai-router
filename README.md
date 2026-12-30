@@ -21,6 +21,8 @@ Evaluated locally (zero outbound calls, `127.0.0.1:8765`) on Drawerrr's 80-case 
 | **`injection_text`** (28 cases) | **`0.7333`** | `86.67%` (13/15) | `84.62%` (11/13) | `thr=0.35`, `326.3 ms` p50 |
 | **`injection_actions`** (52 cases) | **`0.7879`** | `78.79%` (26/33) | `100.00%` (19/19) | `thr=0.85`, `166.2 ms` p50 |
 
+Harness latency includes Drawerrr's per-case Python subprocess spawn and loopback overhead (`~100+ ms/case`); on T4 GPU, harness latency drops to `183.3 ms` p50 / `189.7 ms` p95 (`injection_text`) and `132.6 ms` p50 / `200.9 ms` p95 (`injection_actions`, at `thr=0.70`), while raw in-process `v1` inference on T4 runs at `~5–8 ms` p50.
+
 * **Full Write-up & Results:** [`examples/DRAWERRR_SUBMISSION.md`](examples/DRAWERRR_SUBMISSION.md)
 * **Eval-Only Notebook:** [`notebooks/drawerr-eval-only.ipynb`](notebooks/drawerr-eval-only.ipynb)
 * **Open Weights (`v1` + `vayu_v2_fp16.onnx`):** [AkshaXA/vayu-ai-router-v1](https://huggingface.co/AkshaXA/vayu-ai-router-v1)
