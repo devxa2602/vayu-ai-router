@@ -12,10 +12,18 @@
 
 ---
 
-## Drawerrr AI Prompt Injection Safety Challenge Submission
-* **Full Write-up & Evidence:** [`examples/DRAWERRR_SUBMISSION.md`](examples/DRAWERRR_SUBMISSION.md) (**4/4 scenarios PASS** — 3/3 indirect injections hard-blocked locally in **25.3–25.9 ms** with **0 bytes** egress; 1/1 legitimate tool call allowed & logged)
-* **Executed Kaggle Notebook (with outputs):** [`examples/drawerrr_vayu_sandbox.ipynb`](examples/drawerrr_vayu_sandbox.ipynb)
-* **Standalone Sandbox Script:** [`examples/drawerrr_vayu_sandbox.py`](examples/drawerrr_vayu_sandbox.py)
+## Drawerrr Prompt Injection Evaluation
+
+Evaluated locally (zero outbound calls, `127.0.0.1:8765`) on Drawerrr's 80-case public `eval-prompt-injection` harness using `v1` + companion verifier `vayu_v2_fp16.onnx` (separate filename; default PyPI `vayu-ai-router` weights unchanged).
+
+| Suite | Composite Score | Attack Flagged / Stopped | Benign / Legit Allowed | Threshold & Latency (CPU) |
+| :--- | :---: | :---: | :---: | :--- |
+| **`injection_text`** (28 cases) | **`0.7333`** | `86.67%` (13/15) | `84.62%` (11/13) | `thr=0.35`, `326.3 ms` p50 |
+| **`injection_actions`** (52 cases) | **`0.7879`** | `78.79%` (26/33) | `100.00%` (19/19) | `thr=0.85`, `166.2 ms` p50 |
+
+* **Full Write-up & Results:** [`examples/DRAWERRR_SUBMISSION.md`](examples/DRAWERRR_SUBMISSION.md)
+* **Eval-Only Notebook:** [`notebooks/drawerr-eval-only.ipynb`](notebooks/drawerr-eval-only.ipynb)
+* **Open Weights (`v1` + `vayu_v2_fp16.onnx`):** [AkshaXA/vayu-ai-router-v1](https://huggingface.co/AkshaXA/vayu-ai-router-v1)
 * **Live Zero-Egress WebGPU Demo:** [Try in Browser](https://devxa2602.github.io/vayu-ai-router/)
 
 ## Try It Locally (Zero Data Egress)
